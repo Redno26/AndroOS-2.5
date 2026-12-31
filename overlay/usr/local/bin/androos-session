@@ -1,0 +1,10 @@
+#!/bin/sh
+xset s off -dpms
+openbox &
+if grep -qw androos.install /proc/cmdline; then
+  sudo /usr/bin/calamares
+fi
+until curl -sf http://127.0.0.1:8642/ >/dev/null; do sleep 0.3; done
+exec chromium --kiosk --no-first-run --noerrdialogs --disable-infobars \
+  --disable-translate --password-store=basic --overscroll-history-navigation=0 \
+  --user-data-dir="$HOME/.androos" http://127.0.0.1:8642/

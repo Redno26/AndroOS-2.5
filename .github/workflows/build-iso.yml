@@ -1,0 +1,20 @@
+name: Compilar AndroOS
+on: [push, workflow_dispatch]
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Permisos
+        run: chmod +x build.sh overlay/usr/local/bin/*
+      - name: Compilar ISO
+        run: |
+          docker run --rm --privileged -v "$PWD:/repo" debian:bookworm bash -c \
+            "apt-get update && apt-get install -y live-build && /repo/build.sh"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AndroOS-2.5
+          path: salida/*
+          compression-level: 0
+          if-no-files-found: error

@@ -1,0 +1,25 @@
+---
+componentName: androos
+welcomeStyleCalamares: false
+windowExpanding: fullscreen
+sidebar: widget
+navigation: widget
+strings:
+  productName: AndroOS
+  shortProductName: AndroOS
+  version: "2.5"
+  shortVersion: "2.5"
+  versionedName: AndroOS 2.5
+  shortVersionedName: AndroOS 2.5
+  bootloaderEntryName: AndroOS
+images:
+  productLogo: "logo.png"
+  productIcon: "logo.png"
+  productWelcome: "logo.png"
+slideshow: "show.qml"
+slideshowAPI: 2
+style:
+  SidebarBackground: "#15121f"
+  SidebarText: "#ffffff"
+  SidebarTextCurrent: "#15121f"
+  SidebarBackgroundCurrent: "#ff6f91"

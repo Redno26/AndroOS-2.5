@@ -1,0 +1,3869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AndroOS - Sistema Avanzado</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0052cc 0%, #2563eb 15%, #7c3aed 35%, #db2777 50%, #f97316 70%, #f59e0b 100%);
+            position: relative;
+        }
+
+        .desktop-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .desktop-icons {
+            width: 120px;
+            height: 100%;
+            padding: 30px 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .desktop-icons::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .desktop-icons::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .desktop-icons::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            text-align: center;
+            border-radius: 12px;
+            padding: 12px 8px;
+            transition: all 0.2s;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .desktop-icon-image {
+            font-size: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+        }
+
+        .desktop-icon-label {
+            font-size: 11px;
+            color: #ffffff;
+            font-weight: 500;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            line-height: 1.2;
+        }
+
+        /* --- VENTANAS --- */
+        .window {
+            position: absolute;
+            width: 600px;
+            height: 450px;
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 16px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+            transform: scale(0.92);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+            overflow: hidden;
+        }
+
+        .window.open {
+            transform: scale(1);
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 20;
+        }
+
+        .window.minimized {
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5 !important;
+        }
+
+        .window-header {
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            cursor: move;
+            user-select: none;
+        }
+
+        .window-header.dragging {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .window-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .control-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .control-dot:hover {
+            transform: scale(1.2);
+        }
+
+        .dot-min { background-color: #fbbf24; }
+        .dot-max { background-color: #34d399; }
+        .dot-close { background-color: #f87171; }
+
+        .window-body {
+            flex: 1;
+            overflow: auto;
+            padding: 20px;
+            color: #1f2937;
+        }
+
+        .window-body::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .window-body::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .window-body::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+
+        /* DOCK */
+        .dock-container {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 70px;
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 100;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            gap: 15px;
+            border-radius: 50px;
+            width: auto;
+            max-width: 90%;
+            white-space: nowrap;
+        }
+
+        .dock-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 100px;
+        }
+
+        .dock-logo svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        .dock-apps {
+            display: flex;
+            gap: 6px;
+            flex-wrap: nowrap;
+            justify-content: flex-start;
+            flex: 1;
+            overflow-x: auto;
+            overflow-y: hidden;
+            max-width: 400px;
+            padding: 2px 0;
+        }
+
+        .dock-apps::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .dock-apps::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .dock-apps::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 2px;
+        }
+
+        .dock-app {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .dock-app:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .dock-app.active {
+            background: rgba(59, 130, 246, 0.3);
+            border: 1px solid rgba(59, 130, 246, 0.5);
+        }
+
+        .dock-app svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .dock-app-icon {
+            font-size: 18px;
+        }
+
+        .dock-label {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        .dock-app:hover .dock-label {
+            opacity: 1;
+        }
+
+        .dock-search-wrapper {
+            position: relative;
+            min-width: 180px;
+        }
+
+        .dock-search {
+            padding: 6px 12px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 18px;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.8);
+            width: 100%;
+        }
+
+        .dock-search:focus {
+            outline: none;
+            background: white;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+        }
+
+        .search-results {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            width: 100%;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+            flex-direction: column;
+            z-index: 50;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 10px;
+        }
+
+        .search-result-item {
+            padding: 10px 12px;
+            font-size: 12px;
+            color: #1f2937;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .search-result-item:hover {
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        .dock-system-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 200px;
+            justify-content: flex-end;
+        }
+
+        .dock-status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #1f2937;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: rgba(59, 130, 246, 0.05);
+            transition: all 0.2s;
+        }
+
+        .dock-status-item:hover {
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        .notif-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background: #ef4444;
+            color: white;
+            font-size: 9px;
+            font-weight: 700;
+            min-width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 3px;
+        }
+
+        .battery-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .battery-bar {
+            width: 24px;
+            height: 12px;
+            border: 1.5px solid #1f2937;
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .battery-bar::after {
+            content: '';
+            position: absolute;
+            right: -4px;
+            top: 2px;
+            width: 3px;
+            height: 6px;
+            background: #1f2937;
+            border-radius: 0 2px 2px 0;
+        }
+
+        .battery-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #059669);
+            border-radius: 2px;
+        }
+
+        .control-center {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .control-center:hover {
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        .control-center-icon {
+            font-size: 16px;
+        }
+
+        .dock-tray {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 12px;
+            color: #1f2937;
+            font-weight: 500;
+        }
+
+        /* INPUTS Y BOTONES */
+        input[type="text"], input[type="number"], textarea, select {
+            width: 100%;
+            padding: 8px 12px;
+            margin: 8px 0;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.8);
+            font-family: inherit;
+            font-size: 12px;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 8px rgba(59, 130, 246, 0.3);
+        }
+
+        button {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* LAYOUTS */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #374151;
+        }
+
+        .list-item {
+            padding: 10px 12px;
+            background: rgba(59, 130, 246, 0.1);
+            border-left: 3px solid #3b82f6;
+            margin: 6px 0;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .list-item button {
+            padding: 4px 8px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .calc-display {
+            background: rgba(0, 0, 0, 0.8);
+            color: #34d399;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: right;
+            font-size: 20px;
+            font-weight: 600;
+            grid-column: 1/-1;
+            margin-bottom: 8px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .calc-btn {
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            background: rgba(59, 130, 246, 0.2);
+            color: #1f2937;
+            transition: all 0.2s;
+        }
+
+        .calc-btn:hover {
+            background: rgba(59, 130, 246, 0.4);
+        }
+
+        .calc-btn.op {
+            background: rgba(59, 130, 246, 0.5);
+            color: white;
+        }
+
+        .calc-btn.equals {
+            background: linear-gradient(135deg, #34d399, #10b981);
+            color: white;
+            grid-column: span 2;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .color-box {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .color-box:hover {
+            transform: scale(1.1);
+            border-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .note-item {
+            padding: 12px;
+            background: rgba(251, 191, 36, 0.15);
+            border-left: 4px solid #fbbf24;
+            border-radius: 6px;
+            margin: 8px 0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .note-item:hover {
+            background: rgba(251, 191, 36, 0.3);
+        }
+
+        .note-item.selected {
+            background: rgba(251, 191, 36, 0.3);
+            border-left-color: #f59e0b;
+        }
+
+        .stat-card {
+            background: rgba(59, 130, 246, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+            margin: 8px 0;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #6b7280;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-top: 4px;
+        }
+
+        .weather-card {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(168, 85, 247, 0.2));
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .temp {
+            font-size: 48px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .condition {
+            font-size: 14px;
+            color: #6b7280;
+            margin-top: 8px;
+        }
+
+        /* ===== MODO OSCURO ===== */
+        body.dark-mode {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 30%, #312e81 60%, #1e293b 100%);
+        }
+
+        body.dark-mode .window {
+            background: rgba(30, 30, 40, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.dark-mode .window-header {
+            background: rgba(0, 0, 0, 0.25);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        body.dark-mode .window-title,
+        body.dark-mode .window-body {
+            color: #e5e7eb;
+        }
+
+        body.dark-mode .dock-container {
+            background: rgba(30, 30, 40, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.dark-mode .dock-status-item,
+        body.dark-mode .dock-tray,
+        body.dark-mode .dock-search {
+            color: #e5e7eb;
+        }
+
+        body.dark-mode .dock-search {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e5e7eb;
+        }
+
+        body.dark-mode .dock-app {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        body.dark-mode input[type="text"],
+        body.dark-mode input[type="number"],
+        body.dark-mode textarea,
+        body.dark-mode select {
+            background: rgba(255, 255, 255, 0.08);
+            color: #e5e7eb;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        body.dark-mode .desktop-icon-label {
+            color: #f3f4f6;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+        }
+
+        body.dark-mode .search-results {
+            background: rgba(30, 30, 40, 0.95);
+        }
+
+        body.dark-mode .search-result-item {
+            color: #e5e7eb;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* ===== CENTRO DE NOTIFICACIONES ===== */
+        .notif-panel {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            width: 320px;
+            max-height: 420px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .notif-panel.open {
+            display: flex;
+        }
+
+        .notif-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+            font-weight: 700;
+            font-size: 13px;
+            color: #1f2937;
+        }
+
+        .notif-clear-btn {
+            font-size: 11px;
+            color: #3b82f6;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .notif-list {
+            overflow-y: auto;
+            padding: 8px;
+            flex: 1;
+        }
+
+        .notif-item {
+            background: rgba(59, 130, 246, 0.08);
+            border-left: 3px solid #3b82f6;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #1f2937;
+        }
+
+        .notif-item .notif-title {
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .notif-item .notif-time {
+            font-size: 10px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+
+        .notif-empty {
+            text-align: center;
+            color: #9ca3af;
+            font-size: 12px;
+            padding: 30px 10px;
+        }
+
+        body.dark-mode .notif-panel {
+            background: rgba(30, 30, 40, 0.92);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        body.dark-mode .notif-panel-header,
+        body.dark-mode .notif-item {
+            color: #e5e7eb;
+        }
+
+        /* ===== SNAKE GAME ===== */
+        .snake-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #snakeCanvas {
+            background: #111827;
+            border-radius: 10px;
+            box-shadow: inset 0 0 0 2px rgba(255,255,255,0.1);
+        }
+
+        .snake-score {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        body.dark-mode .snake-score {
+            color: #e5e7eb;
+        }
+
+        .snake-controls-mobile {
+            display: grid;
+            grid-template-columns: repeat(3, 40px);
+            grid-template-rows: repeat(2, 40px);
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .snake-controls-mobile button {
+            border-radius: 8px;
+            border: none;
+            background: rgba(59,130,246,0.15);
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* ===== CLIPBOARD MANAGER ===== */
+        .clip-item {
+            background: rgba(59, 130, 246, 0.08);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #1f2937;
+            position: relative;
+            word-break: break-word;
+        }
+
+        .clip-item .clip-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .clip-item .clip-actions span {
+            font-size: 11px;
+            color: #3b82f6;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        body.dark-mode .clip-item {
+            color: #e5e7eb;
+        }
+
+        /* ===== WIDGET DE PRODUCTIVIDAD (ESCRITORIO) ===== */
+        .productivity-widget {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            width: 220px;
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 16px;
+            padding: 14px 16px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            z-index: 5;
+            cursor: default;
+        }
+
+        .productivity-widget .pw-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .productivity-widget .pw-close {
+            cursor: pointer;
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .productivity-widget .pw-row {
+            font-size: 12px;
+            color: #374151;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .productivity-widget .pw-label {
+            color: #6b7280;
+        }
+
+        .productivity-widget .pw-empty {
+            font-size: 11px;
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        body.dark-mode .productivity-widget {
+            background: rgba(20, 18, 35, 0.8);
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+
+        body.dark-mode .productivity-widget .pw-header,
+        body.dark-mode .productivity-widget .pw-row {
+            color: #e5e7eb;
+        }
+
+        body.dark-mode .productivity-widget .pw-empty {
+            color: #9ca3af;
+        }
+
+        /* ===== CURSOR PERSONALIZADO ===== */
+        body.custom-cursor-active,
+        body.custom-cursor-active * {
+            cursor: none !important;
+        }
+
+        #ubadupCursorGlow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(236,72,153,0.55) 0%, rgba(59,130,246,0.3) 55%, transparent 75%);
+            pointer-events: none;
+            z-index: 99999;
+            transform: translate(-50%, -50%);
+            transition: width 0.15s ease, height 0.15s ease, opacity 0.2s ease;
+            opacity: 0;
+        }
+
+        #ubadupCursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 24px;
+            height: 24px;
+            pointer-events: none;
+            z-index: 100000;
+            transform: translate(-2px, -2px);
+            transition: transform 0.08s ease-out, opacity 0.2s ease;
+            opacity: 0;
+        }
+
+        #ubadupCursor svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5));
+        }
+
+        #ubadupCursor.pointer-mode {
+            transform: translate(-2px, -2px) scale(1.3);
+        }
+
+        #ubadupCursor #cursorRing {
+            transition: opacity 0.2s ease;
+            transform-origin: center;
+            animation: cursorRingSpin 3s linear infinite;
+        }
+
+        @keyframes cursorRingSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        #ubadupCursor.pointer-mode #cursorRing {
+            opacity: 1;
+        }
+
+        #ubadupCursor.click-mode {
+            transform: translate(-2px, -2px) scale(0.8);
+        }
+
+        body.custom-cursor-active #ubadupCursor,
+        body.custom-cursor-active #ubadupCursorGlow {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<!-- CURSOR PERSONALIZADO -->
+<div id="ubadupCursorGlow"></div>
+<div id="ubadupCursor">
+    <svg viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="cursorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ec4899"/>
+                <stop offset="100%" stop-color="#3b82f6"/>
+            </linearGradient>
+        </defs>
+        <circle id="cursorRing" cx="14" cy="14" r="12.5" fill="none" stroke="url(#cursorGrad)" stroke-width="1.5" opacity="0" stroke-dasharray="3 3"/>
+        <path d="M5 3 L5 21 L9.8 16.9 L12.8 23.7 L15.7 22.4 L12.6 15.6 L18.8 15.6 Z" fill="url(#cursorGrad)" stroke="#1f2937" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>
+</div>
+
+<div class="desktop-area" id="desktopArea">
+    <div class="desktop-icons" id="desktopIcons"></div>
+</div>
+
+<!-- DOCK -->
+<div class="dock-container">
+    <!-- Logo & Nombre -->
+    <div class="dock-logo">
+        <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="url(#grad)"/><defs><linearGradient id="grad"><stop offset="0%" stop-color="#ec4899"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient></defs></svg>
+    </div>
+
+    <!-- Buscador -->
+    <div class="dock-search-wrapper">
+        <input type="text" class="dock-search" id="osSearch" placeholder="Buscar..." oninput="searchApps()">
+        <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <!-- Divisor -->
+    <div style="width: 1px; height: 30px; background: rgba(0, 0, 0, 0.1);"></div>
+
+    <!-- Apps Abiertas -->
+    <div class="dock-apps" id="dockApps"></div>
+
+    <!-- Divisor -->
+    <div style="width: 1px; height: 30px; background: rgba(0, 0, 0, 0.1);"></div>
+
+    <!-- Control Center & Info del Sistema -->
+    <div class="dock-system-info">
+        <!-- Notificaciones -->
+        <div class="dock-status-item" id="notifBell" onclick="toggleNotificationCenter()" style="position: relative;">
+            <span>🔔</span>
+            <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
+        </div>
+
+        <!-- Modo Oscuro/Claro -->
+        <div class="dock-status-item" onclick="toggleDarkMode()">
+            <span id="themeIcon">🌙</span>
+        </div>
+
+        <!-- WiFi Status -->
+        <div class="dock-status-item" onclick="toggleWiFi()">
+            <span id="wifiIcon">📶</span>
+            <span id="wifiLabel">Wi-Fi</span>
+        </div>
+
+        <!-- Battery -->
+        <div class="dock-status-item">
+            <div class="battery-bar">
+                <div class="battery-fill" id="batteryFill" style="width: 85%;"></div>
+            </div>
+            <span id="batteryLabel">85%</span>
+        </div>
+
+        <!-- Hora -->
+        <div class="dock-status-item">
+            <span id="dockTimeDisplay">14:48</span>
+        </div>
+
+        <!-- Control Center -->
+        <div class="control-center" onclick="openControlCenter()">
+            <span class="control-center-icon">⚙️</span>
+        </div>
+    </div>
+</div>
+
+<!-- PANEL DE NOTIFICACIONES -->
+<div class="notif-panel" id="notifPanel">
+    <div class="notif-panel-header">
+        <span>🔔 Notificaciones</span>
+        <span class="notif-clear-btn" onclick="clearNotifications()">Limpiar todo</span>
+    </div>
+    <div class="notif-list" id="notifList">
+        <div class="notif-empty">Sin notificaciones por ahora</div>
+    </div>
+</div>
+
+<!-- WIDGET DE PRODUCTIVIDAD (ESCRITORIO) -->
+<div class="productivity-widget" id="productivityWidget">
+    <div class="pw-header">
+        <span>📊 Hoy</span>
+        <span class="pw-close" onclick="toggleProductivityWidget()">✕</span>
+    </div>
+    <div id="pwContent">
+        <div class="pw-empty">Cargando...</div>
+    </div>
+</div>
+
+<script>
+// Sistema de aplicaciones
+const apps = [
+    // WINDOWS & MACOS CONTAINERS
+    {
+        id: 'windowstools',
+        name: 'Windows Tools',
+        icon: '🪟',
+        category: 'Sistemas',
+        html: `
+            <h3>Windows Tools & Funciones</h3>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 15px 0; max-height: 350px; overflow-y: auto;">
+                <button onclick="openWindowsTool('taskmanager')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⚙️</div>Admin. Tareas</button>
+                <button onclick="openWindowsTool('explorer')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">📁</div>Explorador</button>
+                <button onclick="openWindowsTool('config')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⚙️</div>Configuración</button>
+                <button onclick="openWindowsTool('control')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🎛️</div>Panel Control</button>
+                <button onclick="openWindowsTool('perfmon')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">📊</div>Rendimiento</button>
+                <button onclick="openWindowsTool('diskmanager')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">💾</div>Gestor Disco</button>
+                <button onclick="openWindowsTool('cleanup')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🧹</div>Limpieza</button>
+                <button onclick="openWindowsTool('backup')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">💿</div>Copias</button>
+                <button onclick="openWindowsTool('restore')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⏮️</div>Restaurar</button>
+                <button onclick="openWindowsTool('updates')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🔄</div>Actualizaciones</button>
+                <button onclick="openWindowsTool('firewall')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🛡️</div>Firewall</button>
+                <button onclick="openWindowsTool('antivirus')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🦠</div>Antivirus</button>
+                <button onclick="openWindowsTool('eventviewer')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">📋</div>Eventos</button>
+                <button onclick="openWindowsTool('devmgr')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🖥️</div>Dispositivos</button>
+                <button onclick="openWindowsTool('registry')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">📝</div>Registro</button>
+                <button onclick="openWindowsTool('cmd')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⌨️</div>CMD</button>
+                <button onclick="openWindowsTool('powershell')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⌨️</div>PowerShell</button>
+                <button onclick="openWindowsTool('networkmon')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🌐</div>Red</button>
+                <button onclick="openWindowsTool('partition')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">💿</div>Particiones</button>
+                <button onclick="openWindowsTool('diagnostic')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🔍</div>Diagnóstico</button>
+                <button onclick="openWindowsTool('notif')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🔔</div>Notificaciones</button>
+                <button onclick="openWindowsTool('quicksettings')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⚡</div>Rápido</button>
+                <button onclick="openWindowsTool('bluetooth')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">📱</div>Bluetooth</button>
+                <button onclick="openWindowsTool('printers')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🖨️</div>Impresoras</button>
+                <button onclick="openWindowsTool('fonts')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🔤</div>Fuentes</button>
+                <button onclick="openWindowsTool('processes')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⚙️</div>Procesos</button>
+                <button onclick="openWindowsTool('optimizer')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⚡</div>Optimizador</button>
+            </div>
+        `
+    },
+    {
+        id: 'macosapps',
+        name: 'macOS Apps',
+        icon: '🍎',
+        category: 'Sistemas',
+        html: `
+            <h3>macOS Applications</h3>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 15px 0; max-height: 350px; overflow-y: auto;">
+                <button onclick="openMacTool('finder')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🔍</div>Finder</button>
+                <button onclick="openMacTool('spotlight')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🔦</div>Spotlight</button>
+                <button onclick="openMacTool('launchpad')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🚀</div>Launchpad</button>
+                <button onclick="openMacTool('mission')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">🎮</div>Mission Control</button>
+                <button onclick="openMacTool('dashboard')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">📊</div>Dashboard</button>
+                <button onclick="openMacTool('sysprefs')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⚙️</div>Preferencias</button>
+                <button onclick="openMacTool('activity')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">📊</div>Actividad</button>
+                <button onclick="openMacTool('terminal')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⌨️</div>Terminal</button>
+                <button onclick="openMacTool('timemachine')" style="padding: 12px; font-size: 11px; height: auto;"><div style="font-size: 20px; margin-bottom: 5px;">⏮️</div>Time Machine</button>
+            </div>
+        `
+    },
+
+    // APPS ORIGINALES
+    
+    // APPS ORIGINALES
+    {
+        id: 'calculator',
+        name: 'Calculadora',
+        icon: '🧮',
+        category: 'Herramientas',
+        html: `
+            <h3>Calculadora Científica</h3>
+            <div class="calc-grid">
+                <div class="calc-display" id="calcDisplay">0</div>
+                <button class="calc-btn" onclick="clearCalc()">C</button>
+                <button class="calc-btn" onclick="deleteChar()">&larr;</button>
+                <button class="calc-btn op" onclick="calcAppend('/')">/</button>
+                <button class="calc-btn" onclick="calcAppend('7')">7</button>
+                <button class="calc-btn" onclick="calcAppend('8')">8</button>
+                <button class="calc-btn" onclick="calcAppend('9')">9</button>
+                <button class="calc-btn op" onclick="calcAppend('*')">×</button>
+                <button class="calc-btn" onclick="calcAppend('4')">4</button>
+                <button class="calc-btn" onclick="calcAppend('5')">5</button>
+                <button class="calc-btn" onclick="calcAppend('6')">6</button>
+                <button class="calc-btn op" onclick="calcAppend('-')">−</button>
+                <button class="calc-btn" onclick="calcAppend('1')">1</button>
+                <button class="calc-btn" onclick="calcAppend('2')">2</button>
+                <button class="calc-btn" onclick="calcAppend('3')">3</button>
+                <button class="calc-btn op" onclick="calcAppend('+')">+</button>
+                <button class="calc-btn" onclick="calcAppend('0')">0</button>
+                <button class="calc-btn" onclick="calcAppend('.')">.</button>
+                <button class="calc-btn equals" onclick="calcEqual()">=</button>
+            </div>
+        `
+    },
+    {
+        id: 'notes',
+        name: 'Notas',
+        icon: '📝',
+        category: 'Productividad',
+        html: `
+            <h3>Notas Rápidas</h3>
+            <textarea id="noteInput" placeholder="Escribe tu nota aquí..." style="height: 120px;"></textarea>
+            <button onclick="saveNote()" style="width: 100%;">Guardar Nota</button>
+            <div style="margin-top: 15px;">
+                <h4 style="margin-bottom: 10px;">Notas Guardadas:</h4>
+                <div id="notesList"></div>
+            </div>
+        `
+    },
+    {
+        id: 'calendar',
+        name: 'Calendario',
+        icon: '📅',
+        category: 'Productividad',
+        html: `
+            <h3 id="calendarTitle">Calendario</h3>
+            <div id="calendarWidget" style="margin: 20px 0;"></div>
+            <button onclick="prevMonth()" style="width: 48%; margin-right: 2%;">← Anterior</button>
+            <button onclick="nextMonth()" style="width: 48%;">Siguiente →</button>
+        `
+    },
+    {
+        id: 'tasks',
+        name: 'Tareas',
+        icon: '✓',
+        category: 'Productividad',
+        html: `
+            <h3>Lista de Tareas</h3>
+            <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                <input id="taskInput" type="text" placeholder="Nueva tarea..." style="flex: 1;">
+                <button onclick="addTask()">Agregar</button>
+            </div>
+            <div id="tasksList"></div>
+        `
+    },
+    {
+        id: 'timer',
+        name: 'Temporizador',
+        icon: '⏱️',
+        category: 'Utilidades',
+        html: `
+            <h3>Temporizador</h3>
+            <div style="text-align: center; margin: 30px 0;">
+                <div style="font-size: 56px; font-weight: 700; font-family: 'Courier New'; color: #3b82f6;" id="timerDisplay">00:00</div>
+            </div>
+            <div class="grid-2" style="margin: 20px 0;">
+                <input id="timerMin" type="number" min="0" max="59" value="1" placeholder="Minutos">
+                <input id="timerSec" type="number" min="0" max="59" value="0" placeholder="Segundos">
+            </div>
+            <button onclick="startTimer()" style="width: 48%; margin-right: 2%;">Iniciar</button>
+            <button onclick="stopTimer()" style="width: 48%;">Detener</button>
+            <button onclick="resetTimer()" style="width: 100%; margin-top: 8px;">Reiniciar</button>
+        `
+    },
+    {
+        id: 'clock',
+        name: 'Reloj',
+        icon: '🕐',
+        category: 'Herramientas',
+        html: `
+            <h3>Reloj Digital</h3>
+            <div style="text-align: center; margin: 40px 0;">
+                <div style="font-size: 48px; font-weight: 700; font-family: 'Courier New'; color: #3b82f6; margin-bottom: 20px;" id="clockDisplay">00:00:00</div>
+                <div style="font-size: 24px;" id="clockDate"></div>
+            </div>
+        `
+    },
+    {
+        id: 'converter',
+        name: 'Conversor',
+        icon: '🔄',
+        category: 'Herramientas',
+        html: `
+            <h3>Conversor de Unidades</h3>
+            <div class="form-group">
+                <label>Tipo de Conversión:</label>
+                <select id="convType" onchange="updateConverter()">
+                    <option value="temp">Temperatura (°C a °F)</option>
+                    <option value="length">Longitud (m a km)</option>
+                    <option value="weight">Peso (kg a lb)</option>
+                    <option value="volume">Volumen (L a gal)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label id="convFromLabel">Celsius:</label>
+                <input id="convFrom" type="number" placeholder="Valor" oninput="convertValue()">
+            </div>
+            <div class="form-group">
+                <label id="convToLabel">Fahrenheit:</label>
+                <input id="convTo" type="number" placeholder="Resultado" readonly>
+            </div>
+        `
+    },
+    {
+        id: 'translator',
+        name: 'Traductor',
+        icon: '🌐',
+        category: 'Herramientas',
+        html: `
+            <h3>Traductor</h3>
+            <div class="form-group">
+                <label>Texto a traducir:</label>
+                <textarea id="transText" placeholder="Escribe algo..." style="height: 100px;" maxlength="450" oninput="updateTransCharCount()"></textarea>
+                <div id="transCharCount" style="font-size: 10px; color: #9ca3af; text-align: right; margin-top: -4px;">0 / 450</div>
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 8px;">
+                <div class="form-group" style="flex: 1; margin: 0;">
+                    <label>De:</label>
+                    <select id="transFrom">
+                        <option value="es">Español</option>
+                        <option value="en">English</option>
+                        <option value="fr">Français</option>
+                        <option value="de">Deutsch</option>
+                        <option value="it">Italiano</option>
+                        <option value="pt">Português</option>
+                        <option value="ja">日本語</option>
+                        <option value="zh">中文</option>
+                        <option value="ru">Русский</option>
+                    </select>
+                </div>
+                <button onclick="swapTransLanguages()" title="Intercambiar idiomas" style="width: 38px; height: 38px; padding: 0; flex-shrink: 0; margin-bottom: 8px;">⇄</button>
+                <div class="form-group" style="flex: 1; margin: 0;">
+                    <label>A:</label>
+                    <select id="transTo">
+                        <option value="en">English</option>
+                        <option value="es">Español</option>
+                        <option value="fr">Français</option>
+                        <option value="de">Deutsch</option>
+                        <option value="it">Italiano</option>
+                        <option value="pt">Português</option>
+                        <option value="ja">日本語</option>
+                        <option value="zh">中文</option>
+                        <option value="ru">Русский</option>
+                    </select>
+                </div>
+            </div>
+            <button id="transBtn" onclick="translate()" style="width: 100%; margin-top: 10px;">Traducir</button>
+            <div id="transResult" style="margin-top: 15px; padding: 12px; background: rgba(59, 130, 246, 0.1); border-radius: 8px; display: none;"></div>
+            <div style="font-size: 10px; color: #9ca3af; margin-top: 10px;">Traducción en tiempo real vía MyMemory · Requiere conexión a internet</div>
+        `
+    },
+    {
+        id: 'qrcode',
+        name: 'QR Gen',
+        icon: '◼️',
+        category: 'Herramientas',
+        html: `
+            <h3>Generador QR</h3>
+            <div class="form-group">
+                <label>Contenido:</label>
+                <input id="qrInput" type="text" placeholder="URL o texto..." value="https://ubadupOS.com">
+            </div>
+            <button onclick="generateQR()" style="width: 100%;">Generar QR</button>
+            <div id="qrOutput" style="text-align: center; margin-top: 20px;"></div>
+        `
+    },
+    {
+        id: 'todo',
+        name: 'To-Do',
+        icon: '📋',
+        category: 'Productividad',
+        html: `
+            <h3>Mi Lista To-Do</h3>
+            <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                <input id="todoInput" type="text" placeholder="Nueva tarea..." style="flex: 1;">
+                <button onclick="addTodo()">+</button>
+            </div>
+            <div id="todoList"></div>
+        `
+    },
+    {
+        id: 'weather',
+        name: 'Clima',
+        icon: '☀️',
+        category: 'Información',
+        html: `
+            <h3>Clima Simulado</h3>
+            <div class="weather-card">
+                <div class="temp" id="weatherTemp">24°C</div>
+                <div class="condition" id="weatherCond">Parcialmente Nublado</div>
+                <div style="margin-top: 15px; font-size: 12px; color: #6b7280;">
+                    <div>💧 Humedad: <span id="weatherHum">65%</span></div>
+                    <div>💨 Viento: <span id="weatherWind">12 km/h</span></div>
+                </div>
+            </div>
+            <button onclick="refreshWeather()" style="width: 100%; margin-top: 15px;">Actualizar</button>
+        `
+    },
+    {
+        id: 'pomodoro',
+        name: 'Pomodoro',
+        icon: '🍅',
+        category: 'Productividad',
+        html: `
+            <h3>Técnica Pomodoro</h3>
+            <div style="text-align: center; margin: 30px 0;">
+                <div style="font-size: 48px; font-weight: 700; font-family: 'Courier New'; color: #ef4444;" id="pomodoroDisplay">25:00</div>
+            </div>
+            <div class="grid-2" style="margin: 20px 0;">
+                <div class="form-group">
+                    <label>Trabajo (min):</label>
+                    <input id="pomWork" type="number" value="25" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Descanso (min):</label>
+                    <input id="pomBreak" type="number" value="5" min="1">
+                </div>
+            </div>
+            <button onclick="pomodoroStart()" style="width: 48%; margin-right: 2%;">Iniciar</button>
+            <button onclick="pomodoroReset()" style="width: 48%;">Reiniciar</button>
+        `
+    },
+    {
+        id: 'dice',
+        name: 'Dados',
+        icon: '🎲',
+        category: 'Juegos',
+        html: `
+            <h3>Lanzador de Dados</h3>
+            <div class="form-group">
+                <label>Número de dados:</label>
+                <input id="diceCount" type="number" min="1" max="10" value="1">
+            </div>
+            <div class="form-group">
+                <label>Lados del dado:</label>
+                <select id="diceSides">
+                    <option value="6">6 lados</option>
+                    <option value="20">20 lados</option>
+                    <option value="100">100 lados</option>
+                </select>
+            </div>
+            <button onclick="rollDice()" style="width: 100%;">Lanzar 🎲</button>
+            <div id="diceResult" style="margin-top: 20px; padding: 15px; background: rgba(59, 130, 246, 0.1); border-radius: 8px; display: none;">
+                <div style="font-size: 14px; color: #6b7280; margin-bottom: 10px;">Resultado:</div>
+                <div id="diceValues" style="font-size: 20px; font-weight: 700; color: #1f2937;"></div>
+                <div id="diceTotal" style="margin-top: 10px; font-size: 18px; color: #3b82f6; font-weight: 600;"></div>
+            </div>
+        `
+    },
+    {
+        id: 'color',
+        name: 'Color',
+        icon: '🎨',
+        category: 'Utilidades',
+        html: `
+            <h3>Paleta de Colores</h3>
+            <div class="form-group">
+                <label>Código HEX:</label>
+                <input id="colorInput" type="text" value="#3b82f6" oninput="updateColor()">
+            </div>
+            <div style="width: 100%; height: 80px; border-radius: 8px; margin: 15px 0; border: 2px solid rgba(0,0,0,0.1);" id="colorPreview"></div>
+            <div class="color-grid" id="colorGrid"></div>
+        `
+    },
+    {
+        id: 'editor',
+        name: 'Editor',
+        icon: '✎️',
+        category: 'Productividad',
+        html: `
+            <h3>Editor de Texto</h3>
+            <textarea id="editorText" placeholder="Escribe aquí..." style="height: 280px; font-family: 'Courier New';"></textarea>
+            <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <button onclick="downloadText()" style="flex: 1;">Descargar</button>
+                <button onclick="clearEditor()" style="flex: 1;">Limpiar</button>
+            </div>
+            <div style="margin-top: 10px; font-size: 12px; color: #6b7280;">
+                <span>Caracteres: <strong id="charCount">0</strong></span> | 
+                <span>Palabras: <strong id="wordCount">0</strong></span>
+            </div>
+        `
+    },
+    {
+        id: 'dice-roll',
+        name: 'Moneda',
+        icon: '🪙',
+        category: 'Juegos',
+        html: `
+            <h3>Lanzador de Moneda</h3>
+            <div style="text-align: center; margin: 40px 0;">
+                <div style="font-size: 80px; margin-bottom: 20px;" id="coinDisplay">🪙</div>
+                <button onclick="flipCoin()" style="width: 200px; padding: 15px; font-size: 16px;">Lanzar Moneda</button>
+            </div>
+            <div id="coinResult" style="text-align: center; margin-top: 30px; font-size: 24px; font-weight: 700; display: none;"></div>
+        `
+    },
+    {
+        id: 'password',
+        name: 'Contraseña',
+        icon: '🔐',
+        category: 'Seguridad',
+        html: `
+            <h3>Generador de Contraseñas</h3>
+            <div class="form-group">
+                <label>Longitud:</label>
+                <input id="passLen" type="number" min="8" max="32" value="16">
+            </div>
+            <div style="margin: 15px 0;">
+                <label style="display: flex; align-items: center; gap: 8px; margin: 8px 0;">
+                    <input type="checkbox" id="passUpper" checked> Mayúsculas
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; margin: 8px 0;">
+                    <input type="checkbox" id="passNum" checked> Números
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; margin: 8px 0;">
+                    <input type="checkbox" id="passSymbol" checked> Símbolos
+                </label>
+            </div>
+            <button onclick="generatePassword()" style="width: 100%;">Generar</button>
+            <div style="margin-top: 15px; padding: 12px; background: rgba(0,0,0,0.05); border-radius: 8px;">
+                <input id="passResult" type="text" readonly value="" style="margin: 0;">
+            </div>
+        `
+    },
+    {
+        id: 'stats',
+        name: 'Estadísticas',
+        icon: '📊',
+        category: 'Información',
+        html: `
+            <h3>Estadísticas del Sistema</h3>
+            <div class="stat-card">
+                <div class="stat-label">Memoria Disponible</div>
+                <div class="stat-value">8.2 GB</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Almacenamiento</div>
+                <div class="stat-value">512 GB</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Procesos Activos</div>
+                <div class="stat-value">48</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Velocidad Red</div>
+                <div class="stat-value">95.2 Mbps</div>
+            </div>
+            <button onclick="location.reload()" style="width: 100%; margin-top: 15px;">Refrescar Sistema</button>
+        `
+    },
+    {
+        id: 'settings',
+        name: 'Configuración',
+        icon: '⚙️',
+        category: 'Sistema',
+        html: `
+            <h3>⭐ UVA UPDATE - Configuración Avanzada</h3>
+            <div style="padding: 10px; background: rgba(168, 85, 247, 0.1); border-radius: 8px; margin: 15px 0; border-left: 4px solid #a855f7;">
+                <div style="font-weight: 600; margin-bottom: 5px;">✨ UVA UPDATE v3.0</div>
+                <div style="font-size: 12px; color: #6b7280;">Sistema operativo personalizable</div>
+            </div>
+            
+            <details style="margin: 15px 0;">
+                <summary style="cursor: pointer; padding: 8px; background: rgba(59, 130, 246, 0.1); border-radius: 6px; font-weight: 600; margin-bottom: 10px;">🎨 Personalización del Interfaz</summary>
+                <div style="margin-top: 10px; padding-left: 10px;">
+                    <div class="form-group">
+                        <label>Tema Visual:</label>
+                        <select id="themeSelect" onchange="applyTheme()">
+                            <option value="dark">🌙 Oscuro (Actual)</option>
+                            <option value="light">☀️ Claro</option>
+                            <option value="purple">💜 Púrpura</option>
+                            <option value="green">💚 Verde</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Opacidad de Ventanas:</label>
+                        <input type="range" id="windowOpacity" min="0.5" max="1" step="0.1" value="0.95" onchange="applyWindowOpacity()" style="margin: 8px 0; width: 100%;">
+                        <div style="font-size: 11px; color: #6b7280;" id="opacityLabel">95%</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Tamaño de Iconos:</label>
+                        <select id="iconSize" onchange="applyIconSize()">
+                            <option value="small">Pequeño</option>
+                            <option value="medium" selected>Mediano</option>
+                            <option value="large">Grande</option>
+                        </select>
+                    </div>
+                </div>
+            </details>
+            
+            <details style="margin: 15px 0;">
+                <summary style="cursor: pointer; padding: 8px; background: rgba(59, 130, 246, 0.1); border-radius: 6px; font-weight: 600; margin-bottom: 10px;">🖼️ Fondo de Pantalla</summary>
+                <div style="margin-top: 10px; padding-left: 10px;">
+                    <div class="form-group">
+                        <label>Presets:</label>
+                        <button style="width: 100%; margin: 5px 0;" onclick="setGradientBg('linear-gradient(135deg, #0052cc, #2563eb, #7c3aed, #db2777, #f97316, #f59e0b)')">🌈 Gradiente Original</button>
+                        <button style="width: 100%; margin: 5px 0;" onclick="setGradientBg('linear-gradient(135deg, #1e1b4b, #312e81, #3b0764)')">🌙 Oscuro</button>
+                        <button style="width: 100%; margin: 5px 0;" onclick="setGradientBg('linear-gradient(135deg, #667eea, #764ba2)')">💜 Púrpura</button>
+                        <button style="width: 100%; margin: 5px 0;" onclick="setGradientBg('linear-gradient(135deg, #f093fb, #f5576c)')">🌸 Rosa</button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Color Personalizado:</label>
+                        <input type="color" id="bgColor" value="#0052cc" onchange="setColorBg(this.value)" style="width: 100%; height: 40px; cursor: pointer; border: none; border-radius: 8px;">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Subir Imagen:</label>
+                        <input type="file" id="bgImage" accept="image/*" onchange="setImageBg()" style="width: 100%; padding: 8px; border: 2px dashed rgba(59, 130, 246, 0.3); border-radius: 8px;">
+                        <div style="font-size: 11px; color: #6b7280; margin-top: 5px;">📸 Formatos: JPG, PNG, GIF</div>
+                    </div>
+                </div>
+            </details>
+            
+            <details style="margin: 15px 0;">
+                <summary style="cursor: pointer; padding: 8px; background: rgba(59, 130, 246, 0.1); border-radius: 6px; font-weight: 600; margin-bottom: 10px;">🔊 Audio & Notificaciones</summary>
+                <div style="margin-top: 10px; padding-left: 10px;">
+                    <div class="form-group">
+                        <label>Volumen del Sistema: <span id="volLabel">75%</span></label>
+                        <input type="range" id="sysVolume" min="0" max="100" value="75" onchange="updateVolLabel()" style="margin: 8px 0; width: 100%;">
+                    </div>
+                    
+                    <label style="display: flex; align-items: center; gap: 8px; margin: 15px 0;">
+                        <input type="checkbox" id="soundToggle" checked onchange="toggleSystemSound()"> 
+                        <span>🔔 Sonidos del Sistema</span>
+                    </label>
+                    
+                    <label style="display: flex; align-items: center; gap: 8px; margin: 15px 0;">
+                        <input type="checkbox" id="notifToggle" checked> 
+                        <span>📬 Notificaciones habilitadas</span>
+                    </label>
+                </div>
+            </details>
+            
+            <details style="margin: 15px 0;">
+                <summary style="cursor: pointer; padding: 8px; background: rgba(59, 130, 246, 0.1); border-radius: 6px; font-weight: 600; margin-bottom: 10px;">ℹ️ Sistema</summary>
+                <div style="margin-top: 10px; padding-left: 10px;">
+                    <div class="form-group">
+                        <label>Nombre del Equipo:</label>
+                        <input type="text" id="pcName" value="AndroOS-PC-001">
+                    </div>
+                    <button style="width: 100%; margin-top: 10px;">Guardar Cambios</button>
+                </div>
+            </details>
+        `
+    },
+    {
+        id: 'filemanager',
+        name: 'Archivos',
+        icon: '📂',
+        category: 'Sistema',
+        html: `
+            <h3>Administrador de Archivos</h3>
+            <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                <button onclick="requestFolderAccess()" style="flex: 1;">📁 Abrir Carpeta</button>
+                <button style="flex: 1;">⬆ Subir</button>
+                <button style="flex: 1;">🔄 Actualizar</button>
+            </div>
+            <div id="fileStatus" style="padding: 10px; background: rgba(59, 130, 246, 0.1); border-radius: 8px; margin: 10px 0; font-size: 12px; text-align: center;">
+                📂 Selecciona una carpeta para explorar
+            </div>
+            <div id="filesList" style="max-height: 320px; overflow-y: auto;"></div>
+        `
+    },
+    {
+        id: 'about',
+        name: 'Acerca de',
+        icon: 'ℹ️',
+        category: 'Sistema',
+        html: `
+            <h3>Acerca de AndroOS</h3>
+            <div style="text-align: center; margin: 30px 0;">
+                <svg style="width: 80px; height: 80px; margin-bottom: 20px;" viewBox="0 0 48 48">
+                    <circle cx="24" cy="24" r="20" fill="url(#grad)"/>
+                    <defs><linearGradient id="grad"><stop offset="0%" stop-color="#ec4899"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient></defs>
+                </svg>
+            </div>
+            <div style="line-height: 1.6; color: #6b7280; font-size: 12px;">
+                <p><strong>AndroOS v2.0</strong></p>
+                <p style="margin-top: 10px;">Sistema Operativo Simulado con 20+ aplicaciones integradas.</p>
+                <p style="margin-top: 10px;">Desarrollado con HTML5, CSS3 y JavaScript Vanilla.</p>
+                <p style="margin-top: 10px;">© 2024 AndroOS. Todos los derechos reservados.</p>
+                <div style="margin-top: 20px; padding: 10px; background: rgba(59, 130, 246, 0.1); border-radius: 8px;">
+                    <strong>Características:</strong>
+                    <div style="margin-top: 8px; text-align: left;">
+                        ✓ 20+ aplicaciones funcionales<br>
+                        ✓ Sistema de ventanas arrastrables<br>
+                        ✓ Minimizar/Maximizar ventanas<br>
+                        ✓ Interfaz Glassmorphism<br>
+                        ✓ Almacenamiento local
+                    </div>
+                </div>
+            </div>
+        `
+    },
+    {
+        id: 'postit',
+        name: 'Post-it',
+        icon: '📌',
+        category: 'Productividad',
+        html: `
+            <h3>Notas Adhesivas</h3>
+            <textarea id="postitText" placeholder="Escribe una nota..." style="height: 120px; margin-bottom: 10px;"></textarea>
+            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 15px 0;">
+                <button onclick="setPostitColor('#fbbf24')" style="background: #fbbf24; height: 30px; border: none; border-radius: 6px;"></button>
+                <button onclick="setPostitColor('#f87171')" style="background: #f87171; height: 30px; border: none; border-radius: 6px;"></button>
+                <button onclick="setPostitColor('#60a5fa')" style="background: #60a5fa; height: 30px; border: none; border-radius: 6px;"></button>
+                <button onclick="setPostitColor('#34d399')" style="background: #34d399; height: 30px; border: none; border-radius: 6px;"></button>
+                <button onclick="setPostitColor('#c084fc')" style="background: #c084fc; height: 30px; border: none; border-radius: 6px;"></button>
+            </div>
+            <button onclick="savePostit()" style="width: 100%;">Guardar Post-it</button>
+            <div id="postitList" style="margin-top: 15px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-height: 200px; overflow-y: auto;"></div>
+        `
+    },
+    {
+        id: 'recorder',
+        name: 'Grabadora',
+        icon: '🎙️',
+        category: 'Multimedia',
+        html: `
+            <h3>Grabadora de Voz</h3>
+            <div style="text-align: center; margin: 30px 0;">
+                <div style="font-size: 48px; margin-bottom: 20px;" id="recordIcon">🎙️</div>
+                <div style="font-size: 32px; font-family: 'Courier New'; font-weight: 700; color: #ef4444; margin-bottom: 20px;" id="recordTimer">00:00</div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 20px 0;">
+                <button id="recordBtn" onclick="toggleRecording()" style="background: linear-gradient(135deg, #ef4444, #dc2626); padding: 12px;">● Grabar</button>
+                <button onclick="resetRecording()" style="background: #6b7280;">⏹ Reiniciar</button>
+            </div>
+            <div id="recordingsList" style="margin-top: 15px; max-height: 150px; overflow-y: auto;"></div>
+        `
+    },
+    {
+        id: 'browser',
+        name: 'Navegador',
+        icon: '🌐',
+        category: 'Internet',
+        html: `
+            <h3>Navegador Web</h3>
+            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                <button onclick="goBack()" style="flex: 1;">◀ Atrás</button>
+                <button onclick="goHome()" style="flex: 1;">🏠 Inicio</button>
+                <input type="text" id="urlInput" placeholder="wikipedia.org" style="flex: 2; font-size: 12px;" onkeydown="if(event.key==='Enter') navigate()">
+                <button onclick="navigate()" style="flex: 1;">Ir</button>
+            </div>
+            <div id="browserStatus" style="display:none; font-size: 11px; padding: 8px 10px; border-radius: 6px; margin-bottom: 8px;"></div>
+            <div style="position: relative; width: 100%; height: 320px;">
+                <iframe id="browserFrame" style="width: 100%; height: 100%; border: 1px solid #e5e7eb; border-radius: 8px; background: white;"></iframe>
+                <div id="browserPlaceholder" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; background: rgba(249,250,251,0.97); border-radius: 8px; padding: 20px; text-align:center;">
+                    <div style="font-size: 13px; color: #374151; font-weight: 600;">🌐 Navegador con vista previa limitada</div>
+                    <div style="font-size: 11px; color: #6b7280; max-width: 320px;">La mayoría de sitios (Google, YouTube, Facebook, bancos, etc.) bloquean ser mostrados dentro de otra app por seguridad. Prueba uno de estos sitios que sí funcionan:</div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                        <button onclick="loadURL('https://es.wikipedia.org/wiki/Wikipedia:Portada')" style="font-size:11px; padding:6px 10px;">📖 Wikipedia</button>
+                        <button onclick="loadURL('https://example.com')" style="font-size:11px; padding:6px 10px;">🔖 Example.com</button>
+                        <button onclick="loadURL('https://es.m.wikipedia.org/wiki/Especial:Aleatoria')" style="font-size:11px; padding:6px 10px;">🎲 Artículo al azar</button>
+                    </div>
+                </div>
+            </div>
+        `
+    },
+    {
+        id: 'paint',
+        name: 'Paint',
+        icon: '🎨',
+        category: 'Multimedia',
+        html: `
+            <h3>Paint - Editor de Dibujo</h3>
+            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                <div class="form-group" style="margin: 0; flex: 1;">
+                    <label style="font-size: 11px;">Color:</label>
+                    <input type="color" id="paintColor" value="#000000" style="width: 100%; height: 30px; border: none; border-radius: 6px; cursor: pointer;">
+                </div>
+                <div class="form-group" style="margin: 0; flex: 1;">
+                    <label style="font-size: 11px;">Tamaño:</label>
+                    <input type="range" id="brushSize" min="1" max="50" value="3" style="width: 100%;">
+                </div>
+                <button onclick="clearCanvas()" style="flex: 1; height: 30px; margin-top: 17px;">🗑️ Limpiar</button>
+                <button onclick="downloadPaint()" style="flex: 1; height: 30px; margin-top: 17px;">⬇️ Descargar</button>
+            </div>
+            <canvas id="paintCanvas" width="550" height="280" style="border: 2px solid #e5e7eb; border-radius: 8px; cursor: crosshair; display: block;"></canvas>
+        `
+    },
+    {
+        id: 'notesapp',
+        name: 'Notas',
+        icon: '📄',
+        category: 'Productividad',
+        html: `
+            <h3>Notas - Descargar Documentos</h3>
+            <textarea id="noteTextarea" placeholder="Escribe tu nota aquí..." style="height: 180px; margin-bottom: 10px; font-family: 'Segoe UI', Arial;"></textarea>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0;">
+                <button onclick="downloadAsText()" style="font-size: 11px;">📄 TXT</button>
+                <button onclick="downloadAsHTML()" style="font-size: 11px;">🌐 HTML</button>
+                <button onclick="downloadAsPDF()" style="font-size: 11px;">📕 PDF</button>
+            </div>
+            <button onclick="saveNoteToList()" style="width: 100%; margin-bottom: 10px;">💾 Guardar Nota</button>
+            <h4 style="margin: 15px 0 10px;">Mis Notas Guardadas:</h4>
+            <div id="savedNotesList" style="max-height: 150px; overflow-y: auto;"></div>
+        `
+    },
+    {
+        id: 'pwmanager',
+        name: 'Contraseñas',
+        icon: '🔑',
+        category: 'Seguridad',
+        html: `
+            <h3>Gestor de Contraseñas</h3>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px;">
+                <input type="text" id="pwService" placeholder="Servicio">
+                <input type="text" id="pwUser" placeholder="Usuario">
+            </div>
+            <input type="password" id="pwPass" placeholder="Contraseña" style="width: 100%; margin-bottom: 10px;">
+            <button onclick="savePW()" style="width: 100%;">Guardar</button>
+            <h4 style="margin: 15px 0 10px;">Contraseñas Guardadas:</h4>
+            <div id="pwList" style="max-height: 200px; overflow-y: auto;"></div>
+        `
+    },
+    {
+        id: 'sysmon',
+        name: 'Monitor Sistema',
+        icon: '📡',
+        category: 'Herramientas',
+        html: `
+            <h3>Monitor Avanzado del Sistema</h3>
+            <button onclick="updateSysMonitor()" style="width: 100%; margin-bottom: 15px;">🔄 Actualizar</button>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                <div class="stat-card">
+                    <div class="stat-label">Temperatura CPU</div>
+                    <div class="stat-value" id="tempCPU" style="font-size: 20px;">45°C</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">FPS Sistema</div>
+                    <div class="stat-value" id="fpsSys" style="font-size: 20px;">60</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Latencia Red</div>
+                    <div class="stat-value" id="latency" style="font-size: 20px;">12ms</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Uptime</div>
+                    <div class="stat-value" id="uptime" style="font-size: 20px;">24h</div>
+                </div>
+            </div>
+        `
+    },
+    {
+        id: 'shortcuts',
+        name: 'Accesos Rápidos',
+        icon: '⭐',
+        category: 'Herramientas',
+        html: `
+            <h3>Accesos Rápidos Personalizados</h3>
+            <div class="form-group">
+                <label>Nueva Aplicación:</label>
+                <input id="shortcutInput" type="text" placeholder="Nombre del acceso">
+            </div>
+            <button onclick="addShortcut()" style="width: 100%;">+ Agregar Acceso</button>
+            <div id="shortcutsList" style="margin-top: 15px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-height: 200px; overflow-y: auto;"></div>
+        `
+    },
+    {
+        id: 'snake',
+        name: 'Snake',
+        icon: '🐍',
+        category: 'Juegos',
+        html: `
+            <h3>Snake</h3>
+            <div class="snake-wrap">
+                <div class="snake-score">Puntaje: <span id="snakeScore">0</span> &nbsp;|&nbsp; Récord: <span id="snakeBest">0</span></div>
+                <canvas id="snakeCanvas" width="300" height="300"></canvas>
+                <button onclick="startSnake()" style="width: 160px;">▶ Iniciar / Reiniciar</button>
+                <div style="font-size: 11px; color: #6b7280;">Usa las flechas del teclado para moverte</div>
+                <div class="snake-controls-mobile">
+                    <div></div><button onclick="snakeSetDir('up')">⬆️</button><div></div>
+                    <button onclick="snakeSetDir('left')">⬅️</button><button onclick="snakeSetDir('down')">⬇️</button><button onclick="snakeSetDir('right')">➡️</button>
+                </div>
+            </div>
+        `
+    },
+    {
+        id: 'clipboard',
+        name: 'Portapapeles',
+        icon: '📋',
+        category: 'Herramientas',
+        html: `
+            <h3>Gestor de Portapapeles</h3>
+            <div class="form-group">
+                <label>Guardar texto manualmente:</label>
+                <textarea id="clipInput" rows="3" placeholder="Pega o escribe algo aquí..."></textarea>
+            </div>
+            <button onclick="saveClipItem()" style="width: 100%;">+ Guardar en Portapapeles</button>
+            <div style="font-size: 11px; color: #6b7280; margin: 10px 0;">Historial (máx. 20 elementos):</div>
+            <div id="clipList"></div>
+        `
+    }
+];
+
+// Variables globales
+let currentMonth = new Date().getMonth();
+let currentYear = new Date().getFullYear();
+let timerInterval = null;
+let timerSeconds = 0;
+let pomodoroInterval = null;
+let pomodoroSeconds = 0;
+let pomodoroWorkTime = 25 * 60;
+let pomodoroBreakTime = 5 * 60;
+let pomodoroIsWorking = true;
+
+// Inicialización
+document.addEventListener('DOMContentLoaded', function() {
+    initializeDock();
+    updateClock();
+    setInterval(updateClock, 1000);
+    loadNotes();
+    loadTasks();
+    loadTodos();
+    loadPostits();
+    loadRecordings();
+    loadPWs();
+    loadShortcuts();
+    loadSavedNotes();
+    restoreBg();
+    
+    // Generar colores iniciales
+    generateColorPalette('#3b82f6');
+    
+    // Inicializar Paint cuando sea necesario
+    setTimeout(() => initPaint(), 100);
+
+    // ===== Inicialización de mejoras nuevas =====
+    initDarkMode();
+    loadNotifications();
+    loadClipboard();
+    renderProductivityWidget();
+    setInterval(renderProductivityWidget, 30000);
+    initCustomCursor();
+});
+
+// Crear aplicaciones en el escritorio
+function initializeDock() {
+    const desktopIcons = document.getElementById('desktopIcons');
+    desktopIcons.innerHTML = '';
+    const dockApps = document.getElementById('dockApps');
+    dockApps.innerHTML = '';
+    
+    apps.forEach((app, index) => {
+        // Crear icono en el escritorio
+        const iconDiv = document.createElement('div');
+        iconDiv.className = 'desktop-icon';
+        iconDiv.innerHTML = `
+            <div class="desktop-icon-image">${app.icon}</div>
+            <div class="desktop-icon-label">${app.name}</div>
+        `;
+        iconDiv.onclick = () => openApp(app.id);
+        desktopIcons.appendChild(iconDiv);
+        
+        // Crear ventana
+        createWindow(app);
+    });
+}
+
+// Crear ventana dinámicamente
+function createWindow(app) {
+    const desktop = document.getElementById('desktopArea');
+    const window = document.createElement('div');
+    window.className = 'window';
+    window.id = app.id + 'Window';
+    window.style.left = (35 + (apps.indexOf(app) * 2) % 40) + '%';
+    window.style.top = (15 + (apps.indexOf(app) * 1.5) % 35) + '%';
+    
+    window.innerHTML = `
+        <div class="window-header" ondragstart="startDrag(event, '${app.id}Window')" ondrag="drag(event, '${app.id}Window')" ondragend="endDrag(event)">
+            <div class="window-title">${app.icon} <span>${app.name}</span></div>
+            <div class="window-controls">
+                <div class="control-dot dot-min" onclick="minimizeWindow('${app.id}Window')"></div>
+                <div class="control-dot dot-max" onclick="maximizeWindow('${app.id}Window')"></div>
+                <div class="control-dot dot-close" onclick="closeWindow('${app.id}Window')"></div>
+            </div>
+        </div>
+        <div class="window-body">${app.html}</div>
+    `;
+    
+    desktop.appendChild(window);
+    makeWindowDraggable(window.id);
+}
+
+function openApp(id) {
+    const win = document.getElementById(id + 'Window');
+    if (win) {
+        win.classList.remove('minimized');
+        win.classList.add('open');
+        updateDockStatus(id, true);
+        
+        // Focus
+        document.querySelectorAll('.window').forEach(w => {
+            w.style.zIndex = '10';
+        });
+        win.style.zIndex = '20';
+        
+        // Inicializar apps especiales
+        if (id === 'paint') {
+            setTimeout(() => initPaint(), 50);
+        }
+        if (id === 'snake') {
+            win.style.width = '360px';
+            win.style.height = '520px';
+        }
+    }
+}
+
+function closeWindow(id) {
+    const win = document.getElementById(id);
+    if (win) {
+        win.classList.remove('open');
+        updateDockStatus(id.replace('Window', ''), false);
+    }
+}
+
+function minimizeWindow(id) {
+    const win = document.getElementById(id);
+    if (win) {
+        win.classList.add('minimized');
+        updateDockStatus(id.replace('Window', ''), false);
+    }
+}
+
+function maximizeWindow(id) {
+    const win = document.getElementById(id);
+    if (win) {
+        if (win.style.width === '100vw') {
+            win.style.width = '600px';
+            win.style.height = '450px';
+            win.style.left = 'auto';
+            win.style.top = 'auto';
+        } else {
+            win.style.width = '100vw';
+            win.style.height = 'calc(100vh - 70px)';
+            win.style.left = '0';
+            win.style.top = '0';
+            win.style.borderRadius = '0';
+        }
+    }
+}
+
+function updateDockStatus(appId, isOpen) {
+    const dockApps = document.getElementById('dockApps');
+    const app = apps.find(a => a.id === appId);
+    
+    if (!app) return;
+    
+    // Si la app se abre, agregar icono a la dock
+    if (isOpen) {
+        const existing = document.querySelector(`[data-dock-id="${appId}"]`);
+        if (!existing) {
+            const dockIcon = document.createElement('div');
+            dockIcon.className = 'dock-app active';
+            dockIcon.setAttribute('data-dock-id', appId);
+            dockIcon.innerHTML = `
+                <div style="font-size: 20px;">${app.icon}</div>
+                <div class="dock-label">${app.name}</div>
+            `;
+            dockIcon.onclick = () => toggleWindow(appId);
+            dockApps.appendChild(dockIcon);
+        }
+    } else {
+        // Si se cierra, eliminar de la dock
+        const existing = document.querySelector(`[data-dock-id="${appId}"]`);
+        if (existing) existing.remove();
+    }
+}
+
+function toggleWindow(appId) {
+    const win = document.getElementById(appId + 'Window');
+    if (win && win.classList.contains('open') && !win.classList.contains('minimized')) {
+        minimizeWindow(appId + 'Window');
+    } else {
+        openApp(appId);
+    }
+}
+
+// Drag and Drop de ventanas
+let draggedWindow = null;
+let dragOffset = { x: 0, y: 0 };
+
+function makeWindowDraggable(id) {
+    const header = document.querySelector(`#${id} .window-header`);
+    if (header) {
+        header.setAttribute('draggable', true);
+    }
+}
+
+function startDrag(e, windowId) {
+    draggedWindow = windowId;
+    const win = document.getElementById(windowId);
+    dragOffset.x = e.clientX - win.offsetLeft;
+    dragOffset.y = e.clientY - win.offsetTop;
+}
+
+function drag(e, windowId) {
+    if (draggedWindow && e.clientX > 0) {
+        const win = document.getElementById(windowId);
+        win.style.left = (e.clientX - dragOffset.x) + 'px';
+        win.style.top = (e.clientY - dragOffset.y) + 'px';
+        win.style.position = 'absolute';
+    }
+}
+
+function endDrag(e) {
+    draggedWindow = null;
+}
+
+// ===== FUNCIONES DE APPS =====
+
+// CALCULADORA
+let calcDisplay = '0';
+function calcAppend(val) {
+    const display = document.getElementById('calcDisplay');
+    if (calcDisplay === '0' && val !== '.') calcDisplay = '';
+    calcDisplay += val;
+    display.textContent = calcDisplay;
+}
+
+function clearCalc() {
+    calcDisplay = '0';
+    document.getElementById('calcDisplay').textContent = '0';
+}
+
+function deleteChar() {
+    calcDisplay = calcDisplay.slice(0, -1) || '0';
+    document.getElementById('calcDisplay').textContent = calcDisplay;
+}
+
+function calcEqual() {
+    try {
+        calcDisplay = String(eval(calcDisplay.replace('×', '*').replace('−', '-')));
+        document.getElementById('calcDisplay').textContent = calcDisplay;
+    } catch {
+        document.getElementById('calcDisplay').textContent = 'Error';
+    }
+}
+
+// NOTAS
+function saveNote() {
+    const text = document.getElementById('noteInput').value;
+    if (!text) return;
+    let notes = JSON.parse(localStorage.getItem('ubadupNotes') || '[]');
+    notes.push({ id: Date.now(), text, date: new Date().toLocaleDateString() });
+    localStorage.setItem('ubadupNotes', JSON.stringify(notes));
+    document.getElementById('noteInput').value = '';
+    loadNotes();
+}
+
+function loadNotes() {
+    const notes = JSON.parse(localStorage.getItem('ubadupNotes') || '[]');
+    const list = document.getElementById('notesList');
+    if (list) {
+        list.innerHTML = notes.map(n => `
+            <div class="note-item">
+                <div style="font-weight: 600;">${n.text.substring(0, 50)}</div>
+                <div style="font-size: 11px; color: #9ca3af; margin-top: 4px;">${n.date}</div>
+                <button onclick="deleteNote(${n.id})" style="font-size: 11px; margin-top: 8px;">Eliminar</button>
+            </div>
+        `).join('');
+    }
+}
+
+function deleteNote(id) {
+    let notes = JSON.parse(localStorage.getItem('ubadupNotes') || '[]');
+    notes = notes.filter(n => n.id !== id);
+    localStorage.setItem('ubadupNotes', JSON.stringify(notes));
+    loadNotes();
+}
+
+// CALENDARIO
+function renderCalendar() {
+    const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    
+    let html = `<div style="font-weight: 700; margin-bottom: 15px; text-align: center;">${monthNames[currentMonth]} ${currentYear}</div>`;
+    html += '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center;">';
+    html += '<div style="font-weight: 600; font-size: 11px;">Do</div><div style="font-weight: 600; font-size: 11px;">Lu</div><div style="font-weight: 600; font-size: 11px;">Ma</div><div style="font-weight: 600; font-size: 11px;">Mi</div><div style="font-weight: 600; font-size: 11px;">Ju</div><div style="font-weight: 600; font-size: 11px;">Vi</div><div style="font-weight: 600; font-size: 11px;">Sa</div>';
+    
+    for (let i = 0; i < firstDay; i++) html += '<div></div>';
+    for (let day = 1; day <= daysInMonth; day++) {
+        const isToday = day === new Date().getDate() && currentMonth === new Date().getMonth() && currentYear === new Date().getFullYear();
+        html += `<div style="padding: 8px; border-radius: 6px; ${isToday ? 'background: rgba(59, 130, 246, 0.3); font-weight: 600;' : ''}">${day}</div>`;
+    }
+    html += '</div>';
+    
+    const widget = document.getElementById('calendarWidget');
+    if (widget) widget.innerHTML = html;
+}
+
+function prevMonth() {
+    currentMonth--;
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+    renderCalendar();
+}
+
+function nextMonth() {
+    currentMonth++;
+    if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+    renderCalendar();
+}
+
+// TAREAS
+function addTask() {
+    const input = document.getElementById('taskInput');
+    if (!input || !input.value) return;
+    let tasks = JSON.parse(localStorage.getItem('ubadupTasks') || '[]');
+    tasks.push({ id: Date.now(), text: input.value, done: false });
+    localStorage.setItem('ubadupTasks', JSON.stringify(tasks));
+    pushNotification('✅ Nueva tarea', input.value);
+    input.value = '';
+    loadTasks();
+    renderProductivityWidget();
+}
+
+function loadTasks() {
+    const tasks = JSON.parse(localStorage.getItem('ubadupTasks') || '[]');
+    const list = document.getElementById('tasksList');
+    if (list) {
+        list.innerHTML = tasks.map(t => `
+            <div class="list-item" style="${t.done ? 'opacity: 0.5; text-decoration: line-through;' : ''}">
+                <span>${t.text}</span>
+                <div>
+                    <button onclick="toggleTask(${t.id})" style="font-size: 11px;">${t.done ? '↻' : '✓'}</button>
+                    <button onclick="deleteTask(${t.id})" style="font-size: 11px;">X</button>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function toggleTask(id) {
+    let tasks = JSON.parse(localStorage.getItem('ubadupTasks') || '[]');
+    const task = tasks.find(t => t.id === id);
+    if (task) task.done = !task.done;
+    localStorage.setItem('ubadupTasks', JSON.stringify(tasks));
+    loadTasks();
+    renderProductivityWidget();
+}
+
+function deleteTask(id) {
+    let tasks = JSON.parse(localStorage.getItem('ubadupTasks') || '[]');
+    tasks = tasks.filter(t => t.id !== id);
+    localStorage.setItem('ubadupTasks', JSON.stringify(tasks));
+    loadTasks();
+}
+
+// RELOJ Y ACTUALIZACIÓN
+// ===== WIFI & BATTERY STATUS =====
+let wifiEnabled = true;
+let batteryLevel = 85;
+let batteryCharging = false;
+
+function toggleWiFi() {
+    wifiEnabled = !wifiEnabled;
+    updateWiFiStatus();
+}
+
+function updateWiFiStatus() {
+    const icon = document.getElementById('wifiIcon');
+    const label = document.getElementById('wifiLabel');
+    
+    if (wifiEnabled) {
+        const signals = ['📶', '📳', '📴'];
+        const signal = signals[Math.floor(Math.random() * signals.length)];
+        icon.textContent = signal;
+        label.textContent = 'Wi-Fi';
+    } else {
+        icon.textContent = '📵';
+        label.textContent = 'Sin red';
+    }
+}
+
+function updateBatteryStatus() {
+    // Simular descarga de batería lentamente
+    if (!batteryCharging && batteryLevel > 15) {
+        batteryLevel = Math.max(batteryLevel - 0.1, 0);
+    } else if (batteryCharging && batteryLevel < 100) {
+        batteryLevel = Math.min(batteryLevel + 0.5, 100);
+    }
+    
+    const batteryFill = document.getElementById('batteryFill');
+    const batteryLabel = document.getElementById('batteryLabel');
+    
+    if (batteryFill) {
+        batteryFill.style.width = batteryLevel + '%';
+        
+        if (batteryLevel < 20) {
+            batteryFill.style.background = 'linear-gradient(90deg, #ef4444, #dc2626)';
+        } else if (batteryLevel < 50) {
+            batteryFill.style.background = 'linear-gradient(90deg, #f59e0b, #d97706)';
+        } else {
+            batteryFill.style.background = 'linear-gradient(90deg, #10b981, #059669)';
+        }
+    }
+    
+    if (batteryLabel) {
+        batteryLabel.textContent = Math.round(batteryLevel) + '%';
+    }
+}
+
+function openControlCenter() {
+    alert(`📱 Control Center\n\n📶 Wi-Fi: ${wifiEnabled ? 'Conectado' : 'Desconectado'}\n🔋 Batería: ${Math.round(batteryLevel)}%\n⚡ Cargando: ${batteryCharging ? 'Sí' : 'No'}\n🔊 Volumen: 75%\n🔆 Brillo: 80%`);
+}
+
+function updateClock() {
+    const now = new Date();
+    const clock = document.getElementById('clockDisplay');
+    const clockDate = document.getElementById('clockDate');
+    const dockTimeDisplay = document.getElementById('dockTimeDisplay');
+    const dockDateDisplay = document.getElementById('dockDateDisplay');
+    
+    const timeStr = now.toLocaleTimeString();
+    const timeShort = now.toLocaleTimeString().substring(0, 5);
+    const dateStr = now.toLocaleDateString('es-ES', { weekday: 'long', month: 'long', day: 'numeric' });
+    const dateShort = now.toLocaleDateString('es-ES', { weekday: 'long', month: 'short', day: 'numeric' });
+    
+    if (clock) clock.textContent = timeStr;
+    if (clockDate) clockDate.textContent = dateStr;
+    if (dockTimeDisplay) dockTimeDisplay.textContent = timeShort;
+    if (dockDateDisplay) dockDateDisplay.textContent = dateShort;
+    
+    // Actualizar batería
+    updateBatteryStatus();
+    
+    // Renderizar calendario si está abierto
+    const widget = document.getElementById('calendarWidget');
+    if (widget && widget.innerHTML === '') renderCalendar();
+}
+
+// TEMPORIZADOR
+function startTimer() {
+    const min = parseInt(document.getElementById('timerMin').value) || 0;
+    const sec = parseInt(document.getElementById('timerSec').value) || 0;
+    timerSeconds = min * 60 + sec;
+    
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        timerSeconds--;
+        updateTimerDisplay();
+        if (timerSeconds <= 0) {
+            clearInterval(timerInterval);
+            alert('¡Tiempo terminado!');
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    const min = Math.floor(timerSeconds / 60);
+    const sec = timerSeconds % 60;
+    const display = document.getElementById('timerDisplay');
+    if (display) display.textContent = String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+function stopTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+}
+
+function resetTimer() {
+    stopTimer();
+    timerSeconds = 0;
+    const display = document.getElementById('timerDisplay');
+    if (display) display.textContent = '00:00';
+}
+
+// CONVERSOR
+function updateConverter() {
+    const type = document.getElementById('convType').value;
+    const labels = {
+        temp: { from: 'Celsius:', to: 'Fahrenheit:' },
+        length: { from: 'Metros:', to: 'Kilómetros:' },
+        weight: { from: 'Kilogramos:', to: 'Libras:' },
+        volume: { from: 'Litros:', to: 'Galones:' }
+    };
+    
+    document.getElementById('convFromLabel').textContent = labels[type].from;
+    document.getElementById('convToLabel').textContent = labels[type].to;
+    document.getElementById('convFrom').value = '';
+    document.getElementById('convTo').value = '';
+}
+
+function convertValue() {
+    const from = parseFloat(document.getElementById('convFrom').value) || 0;
+    const type = document.getElementById('convType').value;
+    let result = 0;
+    
+    switch(type) {
+        case 'temp': result = (from * 9/5) + 32; break;
+        case 'length': result = from / 1000; break;
+        case 'weight': result = from * 2.20462; break;
+        case 'volume': result = from * 0.264172; break;
+    }
+    
+    document.getElementById('convTo').value = result.toFixed(4);
+}
+
+// TRADUCTOR
+function updateTransCharCount() {
+    const textEl = document.getElementById('transText');
+    const counter = document.getElementById('transCharCount');
+    if (textEl && counter) {
+        counter.textContent = textEl.value.length + ' / 450';
+    }
+}
+
+function swapTransLanguages() {
+    const from = document.getElementById('transFrom');
+    const to = document.getElementById('transTo');
+    if (!from || !to) return;
+    const tmp = from.value;
+    from.value = to.value;
+    to.value = tmp;
+
+    // Si ya hay un resultado traducido, lo movemos al campo de texto para encadenar traducciones
+    const resultDiv = document.getElementById('transResult');
+    const textEl = document.getElementById('transText');
+    if (resultDiv && resultDiv.style.display === 'block' && resultDiv.dataset.translation) {
+        textEl.value = resultDiv.dataset.translation;
+        updateTransCharCount();
+    }
+}
+
+async function translate() {
+    const textEl = document.getElementById('transText');
+    const text = textEl.value.trim();
+    const from = document.getElementById('transFrom').value;
+    const to = document.getElementById('transTo').value;
+    const resultDiv = document.getElementById('transResult');
+    const btn = document.getElementById('transBtn');
+
+    if (!text) {
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = '<span style="color:#f59e0b;">⚠️ Escribe algo para traducir.</span>';
+        return;
+    }
+
+    if (from === to) {
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = '<span style="color:#f59e0b;">⚠️ Elige dos idiomas distintos.</span>';
+        return;
+    }
+
+    // Límite de la API: 500 bytes por petición
+    if (new Blob([text]).size > 480) {
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = '<span style="color:#f59e0b;">⚠️ Texto demasiado largo (máx. ~450 caracteres por traducción).</span>';
+        return;
+    }
+
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<span style="color:#6b7280;">🔄 Traduciendo...</span>';
+    if (btn) { btn.disabled = true; btn.textContent = 'Traduciendo...'; }
+
+    try {
+        const langpair = `${from}|${to}`;
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langpair}`;
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+        const response = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+
+        const data = await response.json();
+
+        if (data.responseStatus && data.responseStatus !== 200) {
+            throw new Error(data.responseDetails || 'Error del servicio de traducción');
+        }
+
+        const translated = data.responseData && data.responseData.translatedText;
+
+        if (!translated) {
+            throw new Error('Respuesta vacía del servicio');
+        }
+
+        resultDiv.dataset.translation = translated;
+        resultDiv.innerHTML = `
+            <div style="font-size: 11px; color: #6b7280; margin-bottom: 4px;">Traducción:</div>
+            <div style="font-size: 14px; color: #1f2937; font-weight: 500;">${translated}</div>
+            <div style="margin-top: 8px; display:flex; gap:8px;">
+                <span onclick="copyTranslation()" style="font-size: 11px; color: #3b82f6; cursor: pointer; font-weight: 600;">📋 Copiar</span>
+            </div>
+        `;
+    } catch (err) {
+        let msg = 'No se pudo traducir. Verifica tu conexión a internet.';
+        if (err.name === 'AbortError') {
+            msg = 'La traducción tardó demasiado. Intenta de nuevo.';
+        } else if (err.message && err.message.includes('Failed to fetch')) {
+            msg = 'Sin conexión a internet o el servicio no está disponible.';
+        }
+        resultDiv.innerHTML = `<span style="color:#ef4444;">❌ ${msg}</span>`;
+        pushNotification('🌐 Traductor', msg);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Traducir'; }
+    }
+}
+
+function copyTranslation() {
+    const resultDiv = document.getElementById('transResult');
+    const text = resultDiv && resultDiv.dataset.translation;
+    if (text && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+        if (typeof addClipItem === 'function') addClipItem(text);
+    }
+}
+
+// QR GENERATOR
+function generateQR() {
+    const input = document.getElementById('qrInput').value;
+    const output = document.getElementById('qrOutput');
+    
+    // Simple QR código ASCII
+    const qrSize = 21;
+    let qr = '';
+    for (let i = 0; i < qrSize; i++) {
+        for (let j = 0; j < qrSize; j++) {
+            qr += Math.random() > 0.5 ? '█' : ' ';
+        }
+        qr += '<br>';
+    }
+    
+    if (output) {
+        output.innerHTML = `<div style="background: white; padding: 10px; border-radius: 8px; display: inline-block; border: 2px solid #ddd;">${qr}</div><div style="margin-top: 10px; font-size: 12px;">${input}</div>`;
+    }
+}
+
+// TODO LIST
+function addTodo() {
+    const input = document.getElementById('todoInput');
+    if (!input || !input.value) return;
+    let todos = JSON.parse(localStorage.getItem('ubadupTodos') || '[]');
+    todos.push({ id: Date.now(), text: input.value, done: false });
+    localStorage.setItem('ubadupTodos', JSON.stringify(todos));
+    input.value = '';
+    loadTodos();
+}
+
+function loadTodos() {
+    const todos = JSON.parse(localStorage.getItem('ubadupTodos') || '[]');
+    const list = document.getElementById('todoList');
+    if (list) {
+        list.innerHTML = todos.length === 0 ? '<div style="color: #9ca3af; text-align: center; padding: 20px;">Sin tareas</div>' : todos.map(t => `
+            <div class="list-item" style="${t.done ? 'opacity: 0.5;' : ''}">
+                <span style="${t.done ? 'text-decoration: line-through;' : ''}">${t.text}</span>
+                <div>
+                    <button onclick="toggleTodo(${t.id})" style="font-size: 11px;">${t.done ? '↻' : '✓'}</button>
+                    <button onclick="deleteTodo(${t.id})" style="font-size: 11px;">X</button>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function toggleTodo(id) {
+    let todos = JSON.parse(localStorage.getItem('ubadupTodos') || '[]');
+    const todo = todos.find(t => t.id === id);
+    if (todo) todo.done = !todo.done;
+    localStorage.setItem('ubadupTodos', JSON.stringify(todos));
+    loadTodos();
+}
+
+function deleteTodo(id) {
+    let todos = JSON.parse(localStorage.getItem('ubadupTodos') || '[]');
+    todos = todos.filter(t => t.id !== id);
+    localStorage.setItem('ubadupTodos', JSON.stringify(todos));
+    loadTodos();
+}
+
+// CLIMA
+function refreshWeather() {
+    const temps = [18, 20, 22, 24, 26, 28, 30];
+    const conditions = ['Soleado', 'Parcialmente Nublado', 'Nublado', 'Lluvioso'];
+    
+    const temp = temps[Math.floor(Math.random() * temps.length)];
+    const cond = conditions[Math.floor(Math.random() * conditions.length)];
+    const hum = Math.floor(Math.random() * 40) + 50;
+    const wind = Math.floor(Math.random() * 20) + 5;
+    
+    if (document.getElementById('weatherTemp')) document.getElementById('weatherTemp').textContent = temp + '°C';
+    if (document.getElementById('weatherCond')) document.getElementById('weatherCond').textContent = cond;
+    if (document.getElementById('weatherHum')) document.getElementById('weatherHum').textContent = hum + '%';
+    if (document.getElementById('weatherWind')) document.getElementById('weatherWind').textContent = wind + ' km/h';
+}
+
+// POMODORO
+function pomodoroStart() {
+    const workTime = (parseInt(document.getElementById('pomWork').value) || 25) * 60;
+    const breakTime = (parseInt(document.getElementById('pomBreak').value) || 5) * 60;
+    
+    pomodoroWorkTime = workTime;
+    pomodoroBreakTime = breakTime;
+    pomodoroSeconds = pomodoroWorkTime;
+    pomodoroIsWorking = true;
+    
+    if (pomodoroInterval) clearInterval(pomodoroInterval);
+    pomodoroInterval = setInterval(() => {
+        pomodoroSeconds--;
+        updatePomodoroDisplay();
+        
+        if (pomodoroSeconds <= 0) {
+            pomodoroIsWorking = !pomodoroIsWorking;
+            pomodoroSeconds = pomodoroIsWorking ? pomodoroWorkTime : pomodoroBreakTime;
+            alert(pomodoroIsWorking ? '¡Tiempo de trabajo!' : '¡Tiempo de descanso!');
+            pushNotification('⏱️ Pomodoro', pomodoroIsWorking ? 'Terminó el descanso, ¡a trabajar!' : '¡Sesión de trabajo completada! Hora de descansar.');
+        }
+    }, 1000);
+}
+
+function updatePomodoroDisplay() {
+    const min = Math.floor(pomodoroSeconds / 60);
+    const sec = pomodoroSeconds % 60;
+    const display = document.getElementById('pomodoroDisplay');
+    if (display) display.textContent = String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+function pomodoroReset() {
+    if (pomodoroInterval) clearInterval(pomodoroInterval);
+    pomodoroSeconds = 0;
+    const display = document.getElementById('pomodoroDisplay');
+    if (display) display.textContent = '25:00';
+}
+
+// DADOS
+function rollDice() {
+    const count = parseInt(document.getElementById('diceCount').value) || 1;
+    const sides = parseInt(document.getElementById('diceSides').value) || 6;
+    let values = [];
+    let total = 0;
+    
+    for (let i = 0; i < count; i++) {
+        const val = Math.floor(Math.random() * sides) + 1;
+        values.push(val);
+        total += val;
+    }
+    
+    const result = document.getElementById('diceResult');
+    if (result) {
+        result.style.display = 'block';
+        document.getElementById('diceValues').textContent = values.join(' + ');
+        document.getElementById('diceTotal').textContent = 'Total: ' + total;
+    }
+}
+
+// COLOR PICKER
+function generateColorPalette(color) {
+    const grid = document.getElementById('colorGrid');
+    if (!grid) return;
+    
+    const colors = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#14b8a6'];
+    
+    grid.innerHTML = colors.map(c => `
+        <div class="color-box" style="background: ${c};" onclick="selectColor('${c}')"></div>
+    `).join('');
+}
+
+function selectColor(color) {
+    document.getElementById('colorInput').value = color;
+    updateColor();
+}
+
+function updateColor() {
+    const color = document.getElementById('colorInput').value;
+    const preview = document.getElementById('colorPreview');
+    if (preview) preview.style.backgroundColor = color;
+}
+
+// MONEDA
+function flipCoin() {
+    const result = Math.random() > 0.5 ? 'Cara' : 'Cruz';
+    const display = document.getElementById('coinDisplay');
+    const resultDiv = document.getElementById('coinResult');
+    
+    if (display && resultDiv) {
+        display.style.animation = 'spin 0.6s';
+        setTimeout(() => {
+            display.style.animation = 'none';
+            display.textContent = result === 'Cara' ? '🪙' : '🔙';
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = result;
+        }, 600);
+    }
+}
+
+// CONTRASEÑA
+function generatePassword() {
+    const len = parseInt(document.getElementById('passLen').value) || 16;
+    const upper = document.getElementById('passUpper').checked;
+    const num = document.getElementById('passNum').checked;
+    const symbol = document.getElementById('passSymbol').checked;
+    
+    let chars = 'abcdefghijklmnopqrstuvwxyz';
+    if (upper) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    if (num) chars += '0123456789';
+    if (symbol) chars += '!@#$%^&*';
+    
+    let pass = '';
+    for (let i = 0; i < len; i++) {
+        pass += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    
+    document.getElementById('passResult').value = pass;
+}
+
+// EDITOR
+document.addEventListener('input', function(e) {
+    if (e.target.id === 'editorText') {
+        const text = e.target.value;
+        document.getElementById('charCount').textContent = text.length;
+        document.getElementById('wordCount').textContent = text.trim().split(/\s+/).filter(w => w).length;
+    }
+});
+
+function downloadText() {
+    const text = document.getElementById('editorText').value;
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'documento.txt';
+    a.click();
+}
+
+function clearEditor() {
+    document.getElementById('editorText').value = '';
+}
+
+// SISTEMA DE BÚSQUEDA
+function searchApps() {
+    const query = document.getElementById('osSearch').value.toLowerCase();
+    const resultsContainer = document.getElementById('searchResults');
+    resultsContainer.innerHTML = "";
+
+    if (query.trim() === "") {
+        resultsContainer.style.display = "none";
+        return;
+    }
+
+    const filtered = apps.filter(app => app.name.toLowerCase().includes(query));
+
+    if (filtered.length > 0) {
+        resultsContainer.style.display = "flex";
+        filtered.forEach(app => {
+            const item = document.createElement('div');
+            item.className = "search-result-item";
+            item.innerHTML = `<span style="font-size: 16px; margin-right: 8px;">${app.icon}</span>${app.name}`;
+            item.onclick = () => {
+                openApp(app.id);
+                resultsContainer.style.display = "none";
+                document.getElementById('osSearch').value = "";
+            };
+            resultsContainer.appendChild(item);
+        });
+    } else {
+        resultsContainer.style.display = "none";
+    }
+}
+
+// Ejecutar búsqueda con Enter en el input
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('osSearch');
+    if (searchInput) {
+        searchInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                const query = this.value.toLowerCase();
+                const matched = apps.find(app => app.name.toLowerCase().includes(query));
+                if (matched) {
+                    openApp(matched.id);
+                    document.getElementById('searchResults').style.display = "none";
+                    this.value = "";
+                }
+            }
+        });
+    }
+});
+
+// ===== WINDOWS TOOLS =====
+function openWindowsTool(tool) {
+    const windows = {
+        taskmanager: '<h3>Administrador de Tareas</h3><div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;"><div class="stat-card"><div class="stat-label">CPU</div><div class="stat-value">12%</div></div><div class="stat-card"><div class="stat-label">RAM</div><div class="stat-value">4.2 GB</div></div></div>',
+        explorer: '<h3>Explorador de Archivos</h3><div style="background: rgba(59, 130, 246, 0.1); padding: 10px; border-radius: 8px;">📂 C:\\\\Users\\\\Usuario\\\\Documentos</div><div style="margin-top: 15px;"><div class="list-item">📁 Carpeta 1</div><div class="list-item">📄 archivo.txt</div><div class="list-item">🖼️ imagen.jpg</div></div>',
+        config: '<h3>Configuración Windows</h3><div class="stat-card"><div class="stat-label">Versión</div><div class="stat-value">Windows 11</div></div>',
+        control: '<h3>Panel de Control</h3><div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;"><button>🖨️ Dispositivos</button><button>🔊 Sonido</button><button>🌐 Red</button><button>👤 Cuentas</button></div>',
+        perfmon: '<h3>Monitor Rendimiento</h3><div class="stat-card"><div class="stat-label">CPU</div><div class="stat-value">42%</div></div>',
+        diskmanager: '<h3>Gestor Disco</h3><div class="stat-card"><div class="stat-label">C: Sistema</div><div style="margin: 10px 0;"><div style="width: 100%; height: 20px; background: #e5e7eb; border-radius: 4px; overflow: hidden;"><div style="width: 65%; height: 100%; background: #3b82f6;"></div></div><div style="font-size: 11px;">234 GB / 380 GB</div></div></div>',
+        cleanup: '<h3>Liberador de Espacio</h3><button style="width: 100%; background: linear-gradient(135deg, #10b981, #059669);">Limpiar (8.2 GB)</button>',
+        backup: '<h3>Copias de Seguridad</h3><div class="list-item"><div><div style="font-weight: 600;">Copia 15/06/2024</div></div></div>',
+        restore: '<h3>Restaurar Sistema</h3><button style="width: 100%; background: linear-gradient(135deg, #ef4444, #dc2626);">Restaurar</button>',
+        updates: '<h3>Windows Update</h3><div style="padding: 15px; background: rgba(34, 197, 94, 0.1); border-radius: 8px;">✓ Tu equipo está actualizado</div>',
+        firewall: '<h3>Firewall</h3><div style="padding: 15px; background: rgba(34, 197, 94, 0.1); border-radius: 8px;">🛡️ Protegido</div>',
+        antivirus: '<h3>Windows Defender</h3><div style="padding: 15px; background: rgba(34, 197, 94, 0.1); border-radius: 8px;">✓ Protección activa</div>',
+        eventviewer: '<h3>Visor de Eventos</h3><div class="list-item" style="border-left-color: #ef4444;"><div><div style="font-weight: 600;">Error - 14:45</div></div></div>',
+        devmgr: '<h3>Dispositivos</h3><div class="list-item">Samsung 970 EVO</div><div class="list-item">Realtek Audio</div>',
+        registry: '<h3>Registro del Sistema</h3><div style="background: #f3f4f6; padding: 10px; border-radius: 6px; font-family: monospace; font-size: 11px;">HKEY_LOCAL_MACHINE\\\\SOFTWARE</div>',
+        cmd: '<h3>CMD</h3><div style="background: #000; color: #00ff00; padding: 15px; border-radius: 8px; font-family: monospace;">C:\\\\Users\\\\Usuario> dir</div>',
+        powershell: '<h3>PowerShell</h3><div style="background: #012456; color: #00ff00; padding: 15px; border-radius: 8px; font-family: monospace;">PS C:\\\\> Get-Process</div>',
+        networkmon: '<h3>Monitor de Red</h3><div class="stat-card"><div class="stat-label">Descarga</div><div class="stat-value">8.5 Mbps</div></div>',
+        partition: '<h3>Particiones</h3><div class="stat-card"><div class="stat-label">C: (NTFS)</div><div style="font-size: 14px;">234 GB / 380 GB</div></div>',
+        diagnostic: '<h3>Diagnóstico</h3><div style="padding: 15px; background: rgba(34, 197, 94, 0.1); border-radius: 8px;">✓ Sistema OK</div>',
+        notif: '<h3>Notificaciones</h3><div class="list-item"><div><div style="font-weight: 600;">Actualización Sistema</div></div></div>',
+        quicksettings: '<h3>Configuración Rápida</h3><label style="display: flex; gap: 8px;"><input type="checkbox" checked> WiFi</label>',
+        bluetooth: '<h3>Bluetooth</h3><label style="display: flex; gap: 8px;"><input type="checkbox" checked> Bluetooth Activado</label>',
+        printers: '<h3>Impresoras</h3><div class="list-item"><div><div style="font-weight: 600;">HP LaserJet Pro</div></div></div>',
+        fonts: '<h3>Fuentes</h3><div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;"><div style="text-align: center;">Arial</div><div style="text-align: center;">Georgia</div></div>',
+        processes: '<h3>Procesos</h3><div class="list-item"><div><div style="font-weight: 600;">explorer.exe</div></div></div>',
+        optimizer: '<h3>Optimizador</h3><button style="width: 100%; background: linear-gradient(135deg, #10b981, #059669);">Optimizar</button>'
+    };
+    
+    alert('📂 ' + tool.charAt(0).toUpperCase() + tool.slice(1) + '\n\n' + (windows[tool] ? 'Abriendo herramienta...' : 'Herramienta cargada'));
+}
+
+// ===== MACOS TOOLS =====
+function openMacTool(tool) {
+    const macos = {
+        finder: 'Finder - Gestor de archivos de macOS',
+        spotlight: 'Spotlight - Búsqueda rápida ⌘+Espacio',
+        launchpad: 'Launchpad - Panel de aplicaciones',
+        mission: 'Mission Control - Espacios de trabajo',
+        dashboard: 'Dashboard - Widgets y gadgets',
+        sysprefs: 'Preferencias del Sistema - Configuración',
+        activity: 'Monitor de Actividad - Procesos',
+        terminal: 'Terminal - Shell de comandos',
+        timemachine: 'Time Machine - Copias automáticas'
+    };
+    
+    alert('🍎 ' + (macos[tool] || tool) + '\n\n✓ Herramienta abierta');
+}
+
+// ===== PERSONALIZACIÓN =====
+function applyTheme() {
+    const theme = document.getElementById('themeSelect').value;
+    const themes = {
+        dark: 'linear-gradient(135deg, #0052cc, #2563eb, #7c3aed, #db2777, #f97316, #f59e0b)',
+        light: 'linear-gradient(135deg, #fef3c7, #fecaca, #fbcfe8)',
+        purple: 'linear-gradient(135deg, #5b21b6, #7c3aed, #a855f7)',
+        green: 'linear-gradient(135deg, #065f46, #059669, #10b981)'
+    };
+    setGradientBg(themes[theme]);
+}
+
+function setGradientBg(gradient) {
+    document.body.style.background = gradient;
+    localStorage.setItem('ubadupBg', JSON.stringify({type: 'gradient', value: gradient}));
+}
+
+function setColorBg(color) {
+    document.body.style.background = color;
+    localStorage.setItem('ubadupBg', JSON.stringify({type: 'color', value: color}));
+}
+
+function setImageBg() {
+    const file = document.getElementById('bgImage').files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.body.style.background = `url('${e.target.result}')`;
+            document.body.style.backgroundSize = 'cover';
+            document.body.style.backgroundPosition = 'center';
+            localStorage.setItem('ubadupBg', JSON.stringify({type: 'image', value: e.target.result}));
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function applyWindowOpacity() {
+    const opacity = document.getElementById('windowOpacity').value;
+    document.querySelectorAll('.window').forEach(w => {
+        w.style.opacity = opacity;
+    });
+    document.getElementById('opacityLabel').textContent = Math.round(opacity * 100) + '%';
+    localStorage.setItem('ubadupOpacity', opacity);
+}
+
+function applyIconSize() {
+    const size = document.getElementById('iconSize').value;
+    const sizes = {small: '24px', medium: '32px', large: '40px'};
+    document.querySelectorAll('.desktop-icon-image').forEach(icon => {
+        icon.style.fontSize = sizes[size];
+    });
+}
+
+function updateVolLabel() {
+    const vol = document.getElementById('sysVolume').value;
+    document.getElementById('volLabel').textContent = vol + '%';
+}
+
+function toggleSystemSound() {
+    const enabled = document.getElementById('soundToggle').checked;
+    localStorage.setItem('ubadupSound', enabled);
+}
+
+// ===== ADMINISTRADOR DE ARCHIVOS =====
+function requestFolderAccess() {
+    if (window.showDirectoryPicker) {
+        window.showDirectoryPicker().then(async (handle) => {
+            document.getElementById('fileStatus').textContent = '✓ Carpeta abierta: ' + handle.name;
+            loadFolder(handle);
+        }).catch(() => {
+            document.getElementById('fileStatus').textContent = '❌ Acceso denegado';
+        });
+    } else {
+        document.getElementById('fileStatus').textContent = '⚠️ Tu navegador no soporta acceso a carpetas (usa Chrome o Edge)';
+    }
+}
+
+async function loadFolder(handle) {
+    let html = '';
+    try {
+        for await (const entry of handle.values()) {
+            const icon = entry.kind === 'directory' ? '📁' : '📄';
+            html += `<div class="list-item"><span>${icon} ${entry.name}</span></div>`;
+        }
+        document.getElementById('filesList').innerHTML = html || '<div style="text-align: center; color: #9ca3af;">📭 Carpeta vacía</div>';
+    } catch(e) {
+        document.getElementById('filesList').innerHTML = '<div style="color: #ef4444;">Error al cargar archivos</div>';
+    }
+}
+
+// Restaurar fondo guardado
+function restoreBg() {
+    const saved = localStorage.getItem('ubadupBg');
+    if (saved) {
+        const bg = JSON.parse(saved);
+        if (bg.type === 'gradient') {
+            document.body.style.background = bg.value;
+        } else if (bg.type === 'color') {
+            document.body.style.background = bg.value;
+        } else if (bg.type === 'image') {
+            document.body.style.background = `url('${bg.value}')`;
+            document.body.style.backgroundSize = 'cover';
+        }
+    }
+    const opacity = localStorage.getItem('ubadupOpacity');
+    if (opacity) {
+        document.querySelectorAll('.window').forEach(w => {
+            w.style.opacity = opacity;
+        });
+    }
+}
+
+// ===== POST-IT NOTES =====
+let postitColor = '#fbbf24';
+function setPostitColor(color) {
+    postitColor = color;
+}
+
+function savePostit() {
+    const text = document.getElementById('postitText').value;
+    if (!text) return;
+    let postits = JSON.parse(localStorage.getItem('ubadupPostits') || '[]');
+    postits.push({ id: Date.now(), text, color: postitColor });
+    localStorage.setItem('ubadupPostits', JSON.stringify(postits));
+    document.getElementById('postitText').value = '';
+    loadPostits();
+}
+
+function loadPostits() {
+    const postits = JSON.parse(localStorage.getItem('ubadupPostits') || '[]');
+    const list = document.getElementById('postitList');
+    if (list) {
+        list.innerHTML = postits.map(p => `
+            <div style="background: ${p.color}; padding: 12px; border-radius: 6px; position: relative; min-height: 80px; display: flex; flex-direction: column;">
+                <div style="flex: 1;">${p.text}</div>
+                <button onclick="deletePostit(${p.id})" style="align-self: flex-end; font-size: 10px; padding: 2px 6px;">X</button>
+            </div>
+        `).join('');
+    }
+}
+
+function deletePostit(id) {
+    let postits = JSON.parse(localStorage.getItem('ubadupPostits') || '[]');
+    postits = postits.filter(p => p.id !== id);
+    localStorage.setItem('ubadupPostits', JSON.stringify(postits));
+    loadPostits();
+}
+
+// ===== VOICE RECORDER (ARREGLADO) =====
+let recordingTime = 0;
+let recordingInterval = null;
+let isRecording = false;
+
+function toggleRecording() {
+    if (!isRecording) {
+        startRecording();
+    } else {
+        stopRecording();
+    }
+}
+
+function startRecording() {
+    recordingTime = 0;
+    isRecording = true;
+    document.getElementById('recordIcon').textContent = '🔴';
+    document.getElementById('recordBtn').textContent = '⏹ Detener';
+    document.getElementById('recordBtn').style.background = 'linear-gradient(135deg, #6b7280, #4b5563)';
+    
+    recordingInterval = setInterval(() => {
+        recordingTime++;
+        const min = Math.floor(recordingTime / 60);
+        const sec = recordingTime % 60;
+        document.getElementById('recordTimer').textContent = String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+    }, 1000);
+}
+
+function stopRecording() {
+    if (recordingInterval) clearInterval(recordingInterval);
+    isRecording = false;
+    
+    const time = document.getElementById('recordTimer').textContent;
+    let recordings = JSON.parse(localStorage.getItem('ubadupRecordings') || '[]');
+    recordings.push({ id: Date.now(), duration: time, date: new Date().toLocaleDateString() });
+    localStorage.setItem('ubadupRecordings', JSON.stringify(recordings));
+    
+    document.getElementById('recordIcon').textContent = '🎙️';
+    document.getElementById('recordBtn').textContent = '● Grabar';
+    document.getElementById('recordBtn').style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+    loadRecordings();
+}
+
+function resetRecording() {
+    if (recordingInterval) clearInterval(recordingInterval);
+    recordingTime = 0;
+    isRecording = false;
+    document.getElementById('recordIcon').textContent = '🎙️';
+    document.getElementById('recordTimer').textContent = '00:00';
+    document.getElementById('recordBtn').textContent = '● Grabar';
+    document.getElementById('recordBtn').style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+}
+
+function loadRecordings() {
+    const recordings = JSON.parse(localStorage.getItem('ubadupRecordings') || '[]');
+    const list = document.getElementById('recordingsList');
+    if (list) {
+        if (recordings.length === 0) {
+            list.innerHTML = '<div style="font-size: 11px; color: #6b7280;">Sin grabaciones guardadas</div>';
+        } else {
+            list.innerHTML = recordings.map(r => `
+                <div class="list-item">
+                    <span>🎙️ ${r.duration} — ${r.date}</span>
+                    <button onclick="deleteRecording(${r.id})" style="font-size: 11px;">X</button>
+                </div>
+            `).join('');
+        }
+    }
+}
+
+function deleteRecording(id) {
+    let recordings = JSON.parse(localStorage.getItem('ubadupRecordings') || '[]');
+    recordings = recordings.filter(r => r.id !== id);
+    localStorage.setItem('ubadupRecordings', JSON.stringify(recordings));
+    loadRecordings();
+}
+
+// ===== NAVEGADOR WEB =====
+let browserHistory = [];
+let currentBrowserIndex = -1;
+let browserLoadTimeoutId = null;
+let browserLoadStartTime = 0;
+
+// Sitios conocidos que SÍ permiten ser embebidos en iframe (no envían X-Frame-Options/CSP restrictivo)
+const BROWSER_FRAMEABLE_HINTS = ['wikipedia.org', 'example.com', 'example.org', 'example.net'];
+
+function isLikelyFrameable(url) {
+    try {
+        const host = new URL(url).hostname;
+        return BROWSER_FRAMEABLE_HINTS.some(h => host.endsWith(h));
+    } catch {
+        return false;
+    }
+}
+
+function setBrowserStatus(message, type) {
+    const status = document.getElementById('browserStatus');
+    if (!status) return;
+    if (!message) {
+        status.style.display = 'none';
+        return;
+    }
+    const colors = {
+        info: { bg: 'rgba(59,130,246,0.1)', color: '#1d4ed8' },
+        warning: { bg: 'rgba(245,158,11,0.12)', color: '#b45309' },
+        error: { bg: 'rgba(239,68,68,0.12)', color: '#b91c1c' },
+        success: { bg: 'rgba(16,185,129,0.12)', color: '#047857' }
+    };
+    const c = colors[type] || colors.info;
+    status.style.display = 'block';
+    status.style.background = c.bg;
+    status.style.color = c.color;
+    status.textContent = message;
+}
+
+function navigate() {
+    let url = document.getElementById('urlInput').value.trim();
+    if (!url) return;
+
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'https://' + url;
+    }
+
+    // Validar que sea una URL bien formada
+    try {
+        new URL(url);
+    } catch {
+        setBrowserStatus('⚠️ La dirección escrita no es válida.', 'warning');
+        return;
+    }
+
+    browserHistory = browserHistory.slice(0, currentBrowserIndex + 1);
+    browserHistory.push(url);
+    currentBrowserIndex++;
+
+    loadURL(url);
+}
+
+function loadURL(url) {
+    const frame = document.getElementById('browserFrame');
+    const placeholder = document.getElementById('browserPlaceholder');
+    const urlInput = document.getElementById('urlInput');
+    if (!frame) return;
+
+    if (urlInput) urlInput.value = url;
+    if (placeholder) placeholder.style.display = 'none';
+
+    if (browserLoadTimeoutId) clearTimeout(browserLoadTimeoutId);
+
+    const likelyOk = isLikelyFrameable(url);
+    setBrowserStatus('🔄 Cargando ' + new URL(url).hostname + '...', 'info');
+
+    // Listener de error real del iframe (se dispara en pocos casos, pero lo cubrimos)
+    frame.onerror = () => handleBrowserLoadFailure(url);
+
+    frame.onload = () => {
+        // Si carga about:blank no contamos como éxito
+        if (frame.src === 'about:blank') return;
+        clearTimeout(browserLoadTimeoutId);
+        // Intentar verificar si el iframe realmente tiene contenido visible.
+        // Por restricciones cross-origin no podemos leer el contenido,
+        // así que confiamos en el evento load + la lista de sitios conocidos.
+        setBrowserStatus(likelyOk ? '✅ Página cargada' : '✅ Solicitud completada (si no ves contenido, el sitio bloquea ser embebido)', 'success');
+        setTimeout(() => setBrowserStatus(null), 3000);
+    };
+
+    frame.src = url;
+
+    // Si en X segundos no se disparó "load" o el sitio es conocido por bloquear iframes,
+    // mostramos el aviso de bloqueo. La mayoría de bloqueos NO disparan onload ni onerror,
+    // así que el timeout es la señal más confiable disponible en el navegador.
+    browserLoadTimeoutId = setTimeout(() => {
+        if (!likelyOk) {
+            handleBrowserLoadFailure(url);
+        }
+    }, 3500);
+}
+
+function handleBrowserLoadFailure(url) {
+    const placeholder = document.getElementById('browserPlaceholder');
+    let hostname = url;
+    try { hostname = new URL(url).hostname; } catch {}
+    setBrowserStatus('🚫 ' + hostname + ' no permite mostrarse dentro de AndroOS (bloqueo de seguridad del sitio)', 'error');
+    if (placeholder) placeholder.style.display = 'flex';
+}
+
+function goBack() {
+    if (currentBrowserIndex > 0) {
+        currentBrowserIndex--;
+        loadURL(browserHistory[currentBrowserIndex]);
+    }
+}
+
+function goHome() {
+    currentBrowserIndex = -1;
+    browserHistory = [];
+    if (browserLoadTimeoutId) clearTimeout(browserLoadTimeoutId);
+    const frame = document.getElementById('browserFrame');
+    const placeholder = document.getElementById('browserPlaceholder');
+    if (frame) {
+        frame.src = 'about:blank';
+        document.getElementById('urlInput').value = '';
+    }
+    if (placeholder) placeholder.style.display = 'flex';
+    setBrowserStatus(null);
+}
+
+// ===== PAINT APP =====
+let isDrawing = false;
+let canvas = null;
+let ctx = null;
+
+function initPaint() {
+    canvas = document.getElementById('paintCanvas');
+    if (!canvas) return;
+    
+    ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+}
+
+function startDrawing(e) {
+    isDrawing = true;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+}
+
+function draw(e) {
+    if (!isDrawing) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    
+    ctx.strokeStyle = document.getElementById('paintColor').value;
+    ctx.lineWidth = document.getElementById('brushSize').value;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineTo(x, y);
+    ctx.stroke();
+}
+
+function stopDrawing() {
+    isDrawing = false;
+}
+
+function clearCanvas() {
+    if (canvas && ctx) {
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+}
+
+function downloadPaint() {
+    if (canvas) {
+        const link = document.createElement('a');
+        link.href = canvas.toDataURL('image/png');
+        link.download = 'dibujo_' + Date.now() + '.png';
+        link.click();
+    }
+}
+
+// ===== NOTAS CON DESCARGA =====
+function downloadAsText() {
+    const text = document.getElementById('noteTextarea').value;
+    if (!text) return;
+    
+    const element = document.createElement('a');
+    element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
+    element.setAttribute('download', 'nota_' + Date.now() + '.txt');
+    element.style.display = 'none';
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+}
+
+function downloadAsHTML() {
+    const text = document.getElementById('noteTextarea').value;
+    if (!text) return;
+    
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Nota</title>
+    <style>body { font-family: Arial; padding: 20px; line-height: 1.6; }</style>
+</head>
+<body>
+    <h1>Mi Nota</h1>
+    <p>${text.replace(/\n/g, '<br>')}</p>
+    <footer style="margin-top: 20px; color: #999; font-size: 12px;">
+        Creada: ${new Date().toLocaleString()}
+    </footer>
+</body>
+</html>`;
+    
+    const element = document.createElement('a');
+    element.setAttribute('href', 'data:text/html;charset=utf-8,' + encodeURIComponent(html));
+    element.setAttribute('download', 'nota_' + Date.now() + '.html');
+    element.style.display = 'none';
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+}
+
+function downloadAsPDF() {
+    alert('📋 Función PDF disponible en navegadores con soporte nativo.\n\nMientras tanto, usa TXT o HTML');
+}
+
+function saveNoteToList() {
+    const text = document.getElementById('noteTextarea').value;
+    if (!text) return;
+    
+    let notes = JSON.parse(localStorage.getItem('ubadupSavedNotes') || '[]');
+    notes.push({
+        id: Date.now(),
+        text: text,
+        date: new Date().toLocaleDateString()
+    });
+    localStorage.setItem('ubadupSavedNotes', JSON.stringify(notes));
+    document.getElementById('noteTextarea').value = '';
+    loadSavedNotes();
+}
+
+function loadSavedNotes() {
+    const notes = JSON.parse(localStorage.getItem('ubadupSavedNotes') || '[]');
+    const list = document.getElementById('savedNotesList');
+    if (list) {
+        list.innerHTML = notes.map(n => `
+            <div class="list-item">
+                <div>
+                    <div style="font-weight: 600; font-size: 12px;">${n.text.substring(0, 30)}...</div>
+                    <div style="font-size: 11px; color: #6b7280;">${n.date}</div>
+                </div>
+                <button onclick="deleteNote(${n.id})" style="font-size: 11px;">X</button>
+            </div>
+        `).join('');
+    }
+}
+
+function deleteNote(id) {
+    let notes = JSON.parse(localStorage.getItem('ubadupSavedNotes') || '[]');
+    notes = notes.filter(n => n.id !== id);
+    localStorage.setItem('ubadupSavedNotes', JSON.stringify(notes));
+    loadSavedNotes();
+}
+
+// ===== PASSWORD MANAGER =====
+function savePW() {
+    const service = document.getElementById('pwService').value;
+    const user = document.getElementById('pwUser').value;
+    const pass = document.getElementById('pwPass').value;
+    if (!service || !user || !pass) return;
+    
+    let pws = JSON.parse(localStorage.getItem('ubadupPWs') || '[]');
+    pws.push({ id: Date.now(), service, user, pass: pass.split('').map(c => '*').join('') });
+    localStorage.setItem('ubadupPWs', JSON.stringify(pws));
+    
+    document.getElementById('pwService').value = '';
+    document.getElementById('pwUser').value = '';
+    document.getElementById('pwPass').value = '';
+    loadPWs();
+}
+
+function loadPWs() {
+    const pws = JSON.parse(localStorage.getItem('ubadupPWs') || '[]');
+    const list = document.getElementById('pwList');
+    if (list) {
+        list.innerHTML = pws.map(p => `
+            <div class="list-item">
+                <div>
+                    <div style="font-weight: 600;">${p.service}</div>
+                    <div style="font-size: 11px; color: #6b7280;">👤 ${p.user}</div>
+                </div>
+                <button onclick="deletePW(${p.id})" style="font-size: 11px;">X</button>
+            </div>
+        `).join('');
+    }
+}
+
+function deletePW(id) {
+    let pws = JSON.parse(localStorage.getItem('ubadupPWs') || '[]');
+    pws = pws.filter(p => p.id !== id);
+    localStorage.setItem('ubadupPWs', JSON.stringify(pws));
+    loadPWs();
+}
+
+// ===== SYSTEM MONITOR =====
+function updateSysMonitor() {
+    const temp = Math.floor(Math.random() * 30) + 40;
+    const fps = Math.floor(Math.random() * 30) + 55;
+    const latency = Math.floor(Math.random() * 30) + 5;
+    
+    if (document.getElementById('tempCPU')) document.getElementById('tempCPU').textContent = temp + '°C';
+    if (document.getElementById('fpsSys')) document.getElementById('fpsSys').textContent = fps;
+    if (document.getElementById('latency')) document.getElementById('latency').textContent = latency + 'ms';
+}
+
+// ===== SHORTCUTS =====
+function addShortcut() {
+    const input = document.getElementById('shortcutInput');
+    if (!input || !input.value) return;
+    
+    let shortcuts = JSON.parse(localStorage.getItem('ubadupShortcuts') || '[]');
+    shortcuts.push({ id: Date.now(), name: input.value });
+    localStorage.setItem('ubadupShortcuts', JSON.stringify(shortcuts));
+    input.value = '';
+    loadShortcuts();
+}
+
+function loadShortcuts() {
+    const shortcuts = JSON.parse(localStorage.getItem('ubadupShortcuts') || '[]');
+    const list = document.getElementById('shortcutsList');
+    if (list) {
+        list.innerHTML = shortcuts.map(s => `
+            <button onclick="deleteShortcut(${s.id})" style="height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;">
+                <div style="font-size: 24px;">⭐</div>
+                <div style="font-size: 11px;">${s.name}</div>
+            </button>
+        `).join('');
+    }
+}
+
+function deleteShortcut(id) {
+    let shortcuts = JSON.parse(localStorage.getItem('ubadupShortcuts') || '[]');
+    shortcuts = shortcuts.filter(s => s.id !== id);
+    localStorage.setItem('ubadupShortcuts', JSON.stringify(shortcuts));
+    loadShortcuts();
+}
+
+/* ======================================================
+   MEJORA 1: MODO OSCURO / CLARO
+   ====================================================== */
+function initDarkMode() {
+    const saved = localStorage.getItem('ubadupDarkMode');
+    if (saved === 'true') {
+        document.body.classList.add('dark-mode');
+        const icon = document.getElementById('themeIcon');
+        if (icon) icon.textContent = '☀️';
+    }
+}
+
+function toggleDarkMode() {
+    const isDark = document.body.classList.toggle('dark-mode');
+    localStorage.setItem('ubadupDarkMode', isDark);
+    const icon = document.getElementById('themeIcon');
+    if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+}
+
+/* ======================================================
+   MEJORA 2: CENTRO DE NOTIFICACIONES
+   ====================================================== */
+function loadNotifications() {
+    renderNotifications();
+}
+
+function pushNotification(title, body) {
+    const notifs = JSON.parse(localStorage.getItem('ubadupNotifs') || '[]');
+    notifs.unshift({
+        id: Date.now(),
+        title,
+        body,
+        time: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+    });
+    // Mantener solo las últimas 30
+    localStorage.setItem('ubadupNotifs', JSON.stringify(notifs.slice(0, 30)));
+    renderNotifications();
+}
+
+function renderNotifications() {
+    const notifs = JSON.parse(localStorage.getItem('ubadupNotifs') || '[]');
+    const list = document.getElementById('notifList');
+    const badge = document.getElementById('notifBadge');
+
+    if (badge) {
+        if (notifs.length > 0) {
+            badge.style.display = 'flex';
+            badge.textContent = notifs.length > 9 ? '9+' : notifs.length;
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    if (list) {
+        if (notifs.length === 0) {
+            list.innerHTML = '<div class="notif-empty">Sin notificaciones por ahora</div>';
+        } else {
+            list.innerHTML = notifs.map(n => `
+                <div class="notif-item">
+                    <div class="notif-title">${n.title}</div>
+                    <div>${n.body}</div>
+                    <div class="notif-time">${n.time}</div>
+                </div>
+            `).join('');
+        }
+    }
+}
+
+function toggleNotificationCenter() {
+    const panel = document.getElementById('notifPanel');
+    if (panel) {
+        panel.classList.toggle('open');
+        if (panel.classList.contains('open')) renderNotifications();
+    }
+}
+
+function clearNotifications() {
+    localStorage.setItem('ubadupNotifs', '[]');
+    renderNotifications();
+}
+
+/* ======================================================
+   MEJORA 3: MINI-JUEGO SNAKE
+   ====================================================== */
+let snakeState = null;
+let snakeLoopId = null;
+
+function startSnake() {
+    const canvas = document.getElementById('snakeCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const gridSize = 15;
+    const tileCount = canvas.width / gridSize;
+
+    if (snakeLoopId) clearInterval(snakeLoopId);
+
+    snakeState = {
+        ctx,
+        gridSize,
+        tileCount,
+        snake: [{ x: 7, y: 7 }],
+        dir: { x: 0, y: 0 },
+        nextDir: { x: 0, y: 0 },
+        food: { x: 10, y: 10 },
+        score: 0,
+        gameOver: false
+    };
+
+    placeSnakeFood();
+    updateSnakeScoreDisplay();
+
+    snakeLoopId = setInterval(snakeTick, 120);
+}
+
+function placeSnakeFood() {
+    if (!snakeState) return;
+    let valid = false;
+    let pos;
+    while (!valid) {
+        pos = {
+            x: Math.floor(Math.random() * snakeState.tileCount),
+            y: Math.floor(Math.random() * snakeState.tileCount)
+        };
+        valid = !snakeState.snake.some(s => s.x === pos.x && s.y === pos.y);
+    }
+    snakeState.food = pos;
+}
+
+function snakeSetDir(direction) {
+    if (!snakeState) return;
+    const map = {
+        up: { x: 0, y: -1 },
+        down: { x: 0, y: 1 },
+        left: { x: -1, y: 0 },
+        right: { x: 1, y: 0 }
+    };
+    const d = map[direction];
+    if (!d) return;
+    // Evitar que se invierta sobre sí misma
+    if (snakeState.dir.x === -d.x && snakeState.dir.y === -d.y && snakeState.snake.length > 1) return;
+    snakeState.nextDir = d;
+}
+
+document.addEventListener('keydown', function(e) {
+    if (!snakeState || snakeState.gameOver) return;
+    const keyMap = {
+        ArrowUp: 'up',
+        ArrowDown: 'down',
+        ArrowLeft: 'left',
+        ArrowRight: 'right'
+    };
+    if (keyMap[e.key]) {
+        e.preventDefault();
+        snakeSetDir(keyMap[e.key]);
+    }
+});
+
+function snakeTick() {
+    if (!snakeState || snakeState.gameOver) return;
+    const s = snakeState;
+    s.dir = s.nextDir;
+
+    if (s.dir.x === 0 && s.dir.y === 0) {
+        drawSnake();
+        return;
+    }
+
+    const head = { x: s.snake[0].x + s.dir.x, y: s.snake[0].y + s.dir.y };
+
+    // Colisión con pared
+    if (head.x < 0 || head.x >= s.tileCount || head.y < 0 || head.y >= s.tileCount) {
+        return snakeGameOver();
+    }
+    // Colisión consigo misma
+    if (s.snake.some(seg => seg.x === head.x && seg.y === head.y)) {
+        return snakeGameOver();
+    }
+
+    s.snake.unshift(head);
+
+    if (head.x === s.food.x && head.y === s.food.y) {
+        s.score += 10;
+        updateSnakeScoreDisplay();
+        placeSnakeFood();
+    } else {
+        s.snake.pop();
+    }
+
+    drawSnake();
+}
+
+function drawSnake() {
+    const s = snakeState;
+    if (!s) return;
+    const { ctx, gridSize, tileCount } = s;
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, gridSize * tileCount, gridSize * tileCount);
+
+    // Comida
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(s.food.x * gridSize + 2, s.food.y * gridSize + 2, gridSize - 4, gridSize - 4);
+
+    // Serpiente
+    s.snake.forEach((seg, i) => {
+        ctx.fillStyle = i === 0 ? '#10b981' : '#34d399';
+        ctx.fillRect(seg.x * gridSize + 1, seg.y * gridSize + 1, gridSize - 2, gridSize - 2);
+    });
+}
+
+function snakeGameOver() {
+    snakeState.gameOver = true;
+    clearInterval(snakeLoopId);
+
+    const best = parseInt(localStorage.getItem('ubadupSnakeBest') || '0');
+    if (snakeState.score > best) {
+        localStorage.setItem('ubadupSnakeBest', snakeState.score);
+        pushNotification('🐍 Snake', `¡Nuevo récord! ${snakeState.score} puntos`);
+    }
+    updateSnakeScoreDisplay();
+
+    const ctx = snakeState.ctx;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, 0, 300, 300);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 18px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('¡Fin del juego!', 150, 140);
+    ctx.font = '13px Arial';
+    ctx.fillText('Puntaje: ' + snakeState.score, 150, 165);
+    ctx.fillText('Presiona Iniciar para jugar de nuevo', 150, 188);
+}
+
+function updateSnakeScoreDisplay() {
+    const scoreEl = document.getElementById('snakeScore');
+    const bestEl = document.getElementById('snakeBest');
+    const best = parseInt(localStorage.getItem('ubadupSnakeBest') || '0');
+    if (scoreEl) scoreEl.textContent = snakeState ? snakeState.score : 0;
+    if (bestEl) bestEl.textContent = Math.max(best, snakeState ? snakeState.score : 0);
+}
+
+/* ======================================================
+   MEJORA 4: GESTOR DE PORTAPAPELES
+   ====================================================== */
+function loadClipboard() {
+    renderClipboard();
+}
+
+function saveClipItem() {
+    const input = document.getElementById('clipInput');
+    if (!input || !input.value.trim()) return;
+    addClipItem(input.value.trim());
+    input.value = '';
+}
+
+function addClipItem(text) {
+    let items = JSON.parse(localStorage.getItem('ubadupClipboard') || '[]');
+    // Evitar duplicados consecutivos
+    if (items.length && items[0].text === text) return;
+    items.unshift({ id: Date.now(), text });
+    items = items.slice(0, 20);
+    localStorage.setItem('ubadupClipboard', JSON.stringify(items));
+    renderClipboard();
+}
+
+function renderClipboard() {
+    const list = document.getElementById('clipList');
+    if (!list) return;
+    const items = JSON.parse(localStorage.getItem('ubadupClipboard') || '[]');
+    if (items.length === 0) {
+        list.innerHTML = '<div class="notif-empty">No hay elementos guardados todavía</div>';
+        return;
+    }
+    list.innerHTML = items.map(item => `
+        <div class="clip-item">
+            <div>${item.text.length > 140 ? item.text.slice(0, 140) + '…' : item.text}</div>
+            <div class="clip-actions">
+                <span onclick="copyClipItem(${item.id})">📋 Copiar</span>
+                <span onclick="deleteClipItem(${item.id})">🗑️ Eliminar</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+function copyClipItem(id) {
+    const items = JSON.parse(localStorage.getItem('ubadupClipboard') || '[]');
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(item.text).catch(() => {});
+    }
+}
+
+function deleteClipItem(id) {
+    let items = JSON.parse(localStorage.getItem('ubadupClipboard') || '[]');
+    items = items.filter(i => i.id !== id);
+    localStorage.setItem('ubadupClipboard', JSON.stringify(items));
+    renderClipboard();
+}
+
+// Capturar automáticamente lo que el usuario copie dentro del sistema (si el navegador lo permite)
+document.addEventListener('copy', function() {
+    const selection = window.getSelection ? window.getSelection().toString() : '';
+    if (selection && selection.trim().length > 0) {
+        addClipItem(selection.trim());
+    }
+});
+
+/* ======================================================
+   MEJORA 5: WIDGET DE PRODUCTIVIDAD EN ESCRITORIO
+   ====================================================== */
+let productivityWidgetVisible = true;
+
+function toggleProductivityWidget() {
+    productivityWidgetVisible = !productivityWidgetVisible;
+    const widget = document.getElementById('productivityWidget');
+    if (widget) widget.style.display = productivityWidgetVisible ? 'block' : 'none';
+}
+
+function renderProductivityWidget() {
+    const content = document.getElementById('pwContent');
+    if (!content) return;
+
+    const tasks = JSON.parse(localStorage.getItem('ubadupTasks') || '[]');
+    const todos = JSON.parse(localStorage.getItem('ubadupTodos') || '[]');
+
+    const pendingTasks = tasks.filter(t => !t.done).length;
+    const pendingTodos = todos.filter(t => !t.done && !t.completed).length;
+    const totalPending = pendingTasks + pendingTodos;
+
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    let nextItemHTML = '<div class="pw-empty">Sin pendientes, ¡buen trabajo! 🎉</div>';
+    const nextTask = tasks.find(t => !t.done);
+    if (nextTask) {
+        nextItemHTML = `<div class="pw-row"><span class="pw-label">Próximo:</span><span>${nextTask.text.length > 20 ? nextTask.text.slice(0, 20) + '…' : nextTask.text}</span></div>`;
+    }
+
+    content.innerHTML = `
+        <div class="pw-row"><span class="pw-label">📅 Hoy:</span><span style="text-transform:capitalize;">${dateStr.split(',')[0]}</span></div>
+        <div class="pw-row"><span class="pw-label">✅ Pendientes:</span><span>${totalPending}</span></div>
+        ${nextItemHTML}
+    `;
+}
+
+/* ======================================================
+   CURSOR PERSONALIZADO
+   ====================================================== */
+function initCustomCursor() {
+    // Solo activar en dispositivos con mouse real (no táctiles)
+    const hasFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!hasFinePointer) return;
+
+    const cursor = document.getElementById('ubadupCursor');
+    const glow = document.getElementById('ubadupCursorGlow');
+    if (!cursor || !glow) return;
+
+    document.body.classList.add('custom-cursor-active');
+
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+    let glowX = mouseX;
+    let glowY = mouseY;
+
+    document.addEventListener('mousemove', function(e) {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        cursor.style.left = mouseX + 'px';
+        cursor.style.top = mouseY + 'px';
+
+        // Detectar si el elemento bajo el cursor es interactivo
+        const target = e.target;
+        const isInteractive = target.closest('button, a, [onclick], input, select, textarea, .dock-app, .dock-status-item, .control-center, .desktop-icon, .control-dot, .clip-actions span, summary, .notif-clear-btn, .pw-close');
+        cursor.classList.toggle('pointer-mode', !!isInteractive);
+    });
+
+    document.addEventListener('mousedown', () => cursor.classList.add('click-mode'));
+    document.addEventListener('mouseup', () => cursor.classList.remove('click-mode'));
+
+    document.addEventListener('mouseleave', () => {
+        cursor.style.opacity = '0';
+        glow.style.opacity = '0';
+    });
+    document.addEventListener('mouseenter', () => {
+        cursor.style.opacity = '1';
+        glow.style.opacity = '1';
+    });
+
+    // Glow con leve retraso (efecto trail suave)
+    function animateGlow() {
+        glowX += (mouseX - glowX) * 0.15;
+        glowY += (mouseY - glowY) * 0.15;
+        glow.style.left = glowX + 'px';
+        glow.style.top = glowY + 'px';
+        requestAnimationFrame(animateGlow);
+    }
+    animateGlow();
+}
+</script>
+
+<script>
+/* ======================================================
+   NOTIFICACIONES AUTOMÁTICAS DE BIENVENIDA (una sola vez)
+   ====================================================== */
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(() => {
+        const seen = localStorage.getItem('ubadupWelcomeSeen');
+        if (!seen) {
+            pushNotification('👋 Bienvenido a AndroOS', 'Explora el nuevo modo oscuro, notificaciones, Snake y más.');
+            localStorage.setItem('ubadupWelcomeSeen', 'true');
+        }
+    }, 600);
+});
+</script>
+
+<style>
+    @keyframes spin {
+        0% { transform: rotateY(0deg); }
+        100% { transform: rotateY(720deg); }
+    }
+</style>
+
+<link rel="stylesheet" href="androos.css"><script src="androos.js"></script>
+</body>
+</html>
